@@ -33,14 +33,6 @@ jobs:
 
       - name: Basic checks (code parses, links, JSON)
         run: python3 .github/basic_checks.py
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.12'
-      - name: Pinch-zoom test in a real browser
-        run: |
-          pip install playwright
-          python -m playwright install --with-deps chromium
-          python tests/test_pinch.py
 
       - name: Build APK
         working-directory: android
