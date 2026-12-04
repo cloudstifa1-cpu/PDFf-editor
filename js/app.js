@@ -3,6 +3,7 @@ import * as pdfjsLib from '../vendor/pdf.min.mjs';
 import { $, toast, busy, openSheet, closeSheet, esc, swatchesHtml, wireSwatches,
          downloadBytes, loadImageFile, nativeShare, native } from './ui.js';
 import { buildPdf } from './export.js';
+import { isOffice, officeToPdf, pdfName } from './office.js';
 import { openForms } from './forms.js';
 import { openReader } from './reader.js';
 import { openOcr } from './ocr.js';
@@ -689,8 +690,20 @@ $('#filePdf').addEventListener('change', async e => {
   const f = e.target.files[0]; if (!f) return;
   if (!(isDesktop() && S.pdf) && S.dirty && !confirm('You have unsaved changes. Open a new file anyway?')) return;
   setTool('hand');
-  await loadBytes(new Uint8Array(await f.arrayBuffer()), f.name, { newTab: true });
+  await openAnyFile(new Uint8Array(await f.arrayBuffer()), f.name);
 });
+
+// Word, Excel and PowerPoint files are turned into a PDF first, then opened like any PDF.
+async function openAnyFile(bytes, name) {
+  if (!isOffice(name)) return loadBytes(bytes, name, { newTab: true });
+  try {
+    busy('Turning ' + name + ' into a PDF…');
+    const pdf = await officeToPdf(bytes, name);
+    await loadBytes(new Uint8Array(pdf), pdfName(name), { newTab: true });
+    S.dirty = true;   // the new PDF isn't saved yet
+    toast('Made a PDF from ' + name + '. Use Save to keep it.', 4000);
+  } catch (e) { busy(false); toast('Could not open that file: ' + (e.message || e), 5000); }
+}
 
 window.addEventListener('beforeunload', e => { if (S.dirty || tabs.some(t => t?.dirty)) { e.preventDefault(); e.returnValue = ''; } });
 
@@ -709,7 +722,7 @@ async function openIncoming() {
     if (!res.ok) throw new Error('the other app did not hand over the file');
     const bytes = new Uint8Array(await res.arrayBuffer());
     setTool('hand');
-    await loadBytes(bytes, info.name || 'Document.pdf', { newTab: true });
+    await openAnyFile(bytes, info.name || 'Document.pdf');
   } catch (e) { busy(false); toast('Could not open that file: ' + (e.message || e), 4500); }
 }
 window.onIncomingFile = openIncoming;

@@ -42,6 +42,9 @@ jobs:
           python -m playwright install --with-deps chromium
           python tests/test_pinch.py
 
+      - name: Word / Excel / PowerPoint to PDF test
+        run: python tests/test_office.py
+
       - name: Build APK
         working-directory: android
         run: gradle --no-daemon  assembleRelease

@@ -21,9 +21,11 @@ Run `python3 .github/basic_checks.py` before pushing.
 
 ## More detail
 - `README.md` (features and status)
+- `GAPS.md` (what Adobe Acrobat has that this app doesn't yet)
 
 ## Done
-- See README / blueprint files.
+- Builds 1–3 (see README).
+- Build 4: Open Word/Excel/PowerPoint/CSV → PDF (`js/office.js`, test `tests/test_office.py`). Android Open with / Share accept them too.
 
 ## Next
-- (Raven to fill in)
+- Pick from GAPS.md. Top item: keep mixed bold/italic inside a Word line, and Word headers/footers.

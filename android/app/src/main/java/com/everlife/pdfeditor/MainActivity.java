@@ -132,6 +132,18 @@ public class MainActivity extends Activity {
         return true;
     }
 
+    /** Picks a file ending from the file type when the other app gives no name. */
+    private String extFor(Uri u) {
+        String t = getContentResolver().getType(u);
+        if (t == null) return ".pdf";
+        if (t.contains("wordprocessingml")) return ".docx";
+        if (t.contains("spreadsheetml")) return ".xlsx";
+        if (t.contains("ms-excel")) return ".xls";
+        if (t.contains("csv")) return ".csv";
+        if (t.contains("presentationml")) return ".pptx";
+        return ".pdf";
+    }
+
     private String displayName(Uri u) {
         String name = null;
         if ("content".equals(u.getScheme())) {
@@ -141,7 +153,7 @@ public class MainActivity extends Activity {
         }
         if (name == null) name = u.getLastPathSegment();
         if (name == null || name.isEmpty()) name = "Document.pdf";
-        if (!name.toLowerCase().endsWith(".pdf")) name += ".pdf";
+        if (!name.toLowerCase().matches(".*\\.(pdf|docx|xlsx|xlsm|xls|csv|pptx)$")) name += extFor(u);
         return name;
     }
 

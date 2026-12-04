@@ -41,6 +41,17 @@ A private PDF app that runs in the browser on phones, desktops and laptops. File
 - The AI key is stored in the browser on that device. The document text is sent to Google or Anthropic when you ask something.
 - Editing pictures inside a PDF works on normal photos; some special image types can only be replaced or removed.
 
+## Build 4 — Open Word, Excel and PowerPoint (done)
+- 📂 Open now lists .docx, .xlsx, .xls, .csv and .pptx files as well as PDFs, like Adobe's app. Picking one turns it into a PDF on the device, then it opens like any PDF (mark up, sign, save, share).
+- Android app: "Open with" and "Share" also accept Word, Excel and PowerPoint files.
+- Word: headings, paragraphs, bold, bullets, tables, pictures (PNG/JPG), page breaks.
+- Excel / CSV: every sheet, with a grid and header row; wide sheets split across pages by column, header repeated.
+- PowerPoint: one landscape page per slide, with text boxes and pictures in their places.
+
+### Known limits
+- Layout is close, not exact: one font (Helvetica), so special letters outside Western European ones show as "?".
+- Not drawn yet: Word headers/footers and floating text boxes, mixed bold inside one line, slide backgrounds/themes, charts, SmartArt, EMF/SVG pictures. Old .doc and .ppt files aren't supported. See GAPS.md.
+
 ## Run locally
 Any static web server: `python3 -m http.server` then open http://localhost:8000.
 
