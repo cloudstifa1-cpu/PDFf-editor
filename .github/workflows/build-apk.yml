@@ -45,6 +45,11 @@ jobs:
       - name: Word / Excel / PowerPoint to PDF test
         run: python tests/test_office.py
 
+      - name: Convert files test
+        run: |
+          pip install pillow
+          python tests/test_convert.py
+
       - name: Build APK
         working-directory: android
         run: gradle --no-daemon  assembleRelease

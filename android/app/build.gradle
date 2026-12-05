@@ -4,7 +4,7 @@ plugins { id 'com.android.application' }
 def webOut = layout.buildDirectory.dir('webassets')
 tasks.register('copyWeb', Copy) {
     from(rootProject.file('..')) {
-        include 'index.html', 'manifest.webmanifest', 'css/**', 'js/**', 'vendor/**', 'icons/**'
+        include 'index.html', 'convert.html', 'manifest.webmanifest', 'css/**', 'js/**', 'vendor/**', 'icons/**'
     }
     // Android's packer strips ".gz" from file names, so store those files as ".gz.bin" (served back as ".gz")
     rename { String n -> n.endsWith('.gz') ? n + '.bin' : n }
@@ -19,8 +19,8 @@ android {
         applicationId 'com.everlife.pdfeditor'
         minSdk 29
         targetSdk 34
-        versionCode 3
-        versionName '3.7'
+        versionCode 4
+        versionName '3.8'
     }
     signingConfigs {
         // Fixed key so each new APK installs as an update over the old one.

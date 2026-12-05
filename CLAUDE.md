@@ -26,6 +26,7 @@ Run `python3 .github/basic_checks.py` before pushing.
 ## Done
 - Builds 1–3 (see README).
 - Build 4: Open Word/Excel/PowerPoint/CSV → PDF (`js/office.js`, test `tests/test_office.py`). Android Open with / Share accept them too.
+- Build 5: Convert files = DocFlip copied in as `convert.html` (libs in `vendor/docflip/`, test `tests/test_convert.py`). Saves through AndroidBridge in the APK.
 
 ## Next
 - Pick from GAPS.md. Top item: keep mixed bold/italic inside a Word line, and Word headers/footers.

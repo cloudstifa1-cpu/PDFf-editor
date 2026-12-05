@@ -13,3 +13,5 @@ What's missing compared with the best apps, and which app has it. Pick next step
 | Compare two PDFs and show the differences | Adobe Acrobat Pro |
 | Send a document for others to sign, and track who signed | Adobe Acrobat (Request e-signatures), DocuSign |
 | Cloud storage and syncing between phone and computer | Adobe Acrobat (Adobe cloud), Xodo |
+| HEIC photos (iPhone pictures) in Convert files | Adobe Acrobat, iLovePDF |
+| Turn a scanned PDF into Word in one step (OCR + convert together) | Adobe Acrobat Pro, iLovePDF |

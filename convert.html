@@ -1,0 +1,1105 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Free, private file converter. Convert Word to PDF, PDF to Word, ePub, text, pictures (JPG, PNG, WebP), Excel and CSV, and zip files. Works on phones and computers, and nothing is uploaded.">
+<meta name="theme-color" content="#1f6f5c">
+<link rel="canonical" href="https://docflip.netlify.app/">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta property="og:title" content="DocFlip – Free Private File Converter">
+<meta property="og:description" content="Convert documents, pictures, spreadsheets and zip files on your own device. Nothing is uploaded.">
+<meta property="og:image" content="https://docflip.netlify.app/icon-512.png">
+<meta property="og:url" content="https://docflip.netlify.app/">
+<title>Convert files – PDF Editor</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+/* Layout: single narrow column — choose files, pick a target, convert, save results */
+:root{
+  --bg:#f3f5f4; --card:#ffffff; --fg:#17201d; --muted:#2c3632; --line:#d9e0dc;
+  --accent:#1f6f5c; --accent-fg:#ffffff; --soft:#e3efe9; --err:#a8322a; --ok:#1f6f5c;
+  --display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",ui-sans-serif,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111816; --card:#18211e; --fg:#e6ece9; --muted:#d3ddd8; --line:#2a3632;
+  --accent:#5cc3a6; --accent-fg:#0d1a16; --soft:#1e2e29; --err:#f08a80; --ok:#5cc3a6; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111816; --card:#18211e; --fg:#e6ece9; --muted:#d3ddd8; --line:#2a3632;
+  --accent:#5cc3a6; --accent-fg:#0d1a16; --soft:#1e2e29; --err:#f08a80; --ok:#5cc3a6; color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 32px}
+.wrap{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+h1{font-family:var(--display);font-size:28px;margin:0;letter-spacing:-.01em;text-wrap:balance}
+h2{font-family:var(--display);font-size:17px;margin:0}
+.sub{margin:4px 0 0;color:var(--muted);font-size:15px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.step{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:0}
+.pick{display:flex;flex-direction:column;align-items:center;gap:4px;border:2px dashed var(--line);border-radius:12px;padding:20px 12px;text-align:center;cursor:pointer;background:var(--soft);position:relative}
+.pick strong{font-family:var(--display);font-size:18px}
+.pick span{color:var(--muted);font-size:14px}
+.pick.over{border-color:var(--accent);border-style:solid}
+.pick input{position:absolute;width:1px;height:1px;opacity:0}
+ul.files,ul.res{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+ul.files li{display:flex;justify-content:space-between;gap:10px;font-size:14px;min-width:0}
+.nm{word-break:break-all;min-width:0}
+.sz{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;font-size:13px}
+.targets{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px}
+.chip{font:700 15px var(--body);border:1.5px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--card);color:var(--fg);cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:1px;min-width:0}
+.chip small{font-weight:600;font-size:13px;color:var(--fg)}
+#backToEditor{display:inline-block;margin-bottom:14px;text-decoration:none}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.chip[aria-pressed="true"] small{color:var(--accent-fg);opacity:.85}
+.btn{font:700 17px var(--body);border:0;border-radius:12px;padding:15px;background:var(--accent);color:var(--accent-fg);cursor:pointer;width:100%}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.small{font-size:15px;padding:9px 16px;width:auto;flex:none}
+.btn.ghost{background:transparent;color:var(--accent);border:2px solid var(--accent)}
+button:focus-visible,.pick:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.status{font-size:15px;min-height:1.5em;margin:0}
+.status.err{color:var(--err)} .status.ok{color:var(--ok);font-weight:700}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+ul.res li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+ul.res li:first-child{border-top:0}
+.rinfo{display:flex;flex-direction:column;min-width:0;font-size:14px}
+details{font-size:14px;color:var(--muted)}
+details summary{cursor:pointer;font-weight:700;color:var(--fg)}
+.install{margin-top:12px}
+details ul{margin:8px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
+@media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+
+</head><body>
+<div class="wrap">
+  <header>
+    <a class="btn small" id="backToEditor" href="index.html">← Back to PDF Editor</a>
+    <h1>Convert files</h1>
+    <p class="sub">Convert documents, pictures, spreadsheets and zip files. Everything runs on your own device. Nothing is uploaded.</p>
+  </header>
+
+  <section class="panel">
+    <p class="step">1 · Your file</p>
+    <label class="pick" for="file">
+      <strong id="pickTitle">Choose files</strong>
+      <span>Pick one, or several to convert or zip together. On a computer you can drag files here.</span>
+      <input id="file" type="file" multiple>
+    </label>
+    <ul class="files" id="fileList" hidden></ul>
+  </section>
+
+  <section class="panel" id="toWrap" hidden>
+    <p class="step">2 · Convert to</p>
+    <div class="targets" id="targets"></div>
+    <button class="btn" id="go" disabled>Pick what to convert to</button>
+    <div class="bar" id="bar" hidden><i id="barFill"></i></div>
+    <p class="status" id="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="results" hidden>
+    <h2>Ready</h2>
+    <ul class="res" id="resultList"></ul>
+    <button class="btn ghost" id="saveAll" hidden>Save all as one zip</button>
+  </section>
+
+  <details>
+    <summary>What can it convert?</summary>
+    <ul>
+      <li><b>Documents:</b> Word, PDF, Text, Rich Text, OpenDocument, Web page and ePub, in any direction.</li>
+      <li><b>Pictures:</b> JPG, PNG, WebP, GIF and SVG to JPG, PNG or WebP. Several pictures can become one PDF.</li>
+      <li><b>PDF to pictures:</b> one JPG or PNG per page.</li>
+      <li><b>Spreadsheets:</b> Excel and CSV, either way.</li>
+      <li><b>Zip:</b> bundle files into one zip, or take files out of a zip.</li>
+      <li>Word to PDF keeps your spacing, indents, fonts, bold and italics. Other conversions keep text, headings, lists, bold, italics and pictures.</li>
+      <li>Scanned PDFs (photos of pages) have no text to pull out. Old .doc files and HEIC photos aren't supported.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+(function(){
+/* ================= Shared document model =================
+   A document is a list of blocks:
+   {k:"p", runs:[{t,b,i,u}], h:0-3, align, ind(pt first line), left(pt), before(pt), after(pt), list:"•"|"1."}
+   {k:"img", src:dataURL, w, h (pt)}   {k:"page"}                                                */
+const xk=(el,n)=>el?[...el.children].find(c=>c.localName===n)||null:null;
+const xks=(el,n)=>el?[...el.children].filter(c=>c.localName===n):[];
+const xa=(el,a)=>el?el.getAttribute(a):null;
+const esc=s=>String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+const parseXML=s=>new DOMParser().parseFromString(s,"application/xml");
+const blockText=b=>(b.runs||[]).map(r=>r.t).join("");
+function decodeText(buf){
+  const u8=new Uint8Array(buf);
+  if(u8[0]===0xFF&&u8[1]===0xFE)return new TextDecoder("utf-16le").decode(u8);
+  if(u8[0]===0xFE&&u8[1]===0xFF)return new TextDecoder("utf-16be").decode(u8);
+  const t=new TextDecoder("utf-8").decode(u8);
+  return t.includes("\uFFFD")?new TextDecoder("windows-1252").decode(u8):t.replace(/^\uFEFF/,"");
+}
+function addRun(runs,t,f){
+  if(!t)return; const l=runs[runs.length-1];
+  if(l&&!!l.b===!!f.b&&!!l.i===!!f.i&&!!l.u===!!f.u)l.t+=t; else runs.push({t,b:!!f.b,i:!!f.i,u:!!f.u});
+}
+const P=(runs,o)=>Object.assign({k:"p",runs:runs||[],h:0,align:"left",ind:0,left:0,before:0,after:0,list:null},o||{});
+function b64ToBytes(b64){const s=atob(b64),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function bytesToB64(u8){let s="";for(let i=0;i<u8.length;i+=32768)s+=String.fromCharCode.apply(null,u8.subarray(i,i+32768));return btoa(s);}
+const toPt=v=>{if(!v)return 0;const m=String(v).match(/(-?[\d.]+)\s*(in|cm|mm|pt|px|em|pc)?/);if(!m)return 0;const n=parseFloat(m[1]);return {in:72,cm:28.3465,mm:2.83465,pt:1,px:0.75,em:12,pc:12}[m[2]||"pt"]*n;};
+
+// Make sure an image is PNG/JPEG with a known size (other formats are redrawn as PNG)
+async function normImg(b){
+  if(b._ok)return b;
+  const m=/^data:image\/(png|jpe?g)/i.exec(b.src);
+  if(!m||!b.w||!b.h){
+    const im=new Image(); im.src=b.src;
+    try{await im.decode();}catch(e){return null;}
+    if(!b.w||!b.h){b.w=im.naturalWidth*0.75;b.h=im.naturalHeight*0.75;}
+    if(!m){const c=document.createElement("canvas");c.width=im.naturalWidth||300;c.height=im.naturalHeight||300;c.getContext("2d").drawImage(im,0,0,c.width,c.height);b.src=c.toDataURL("image/png");c.width=0;}
+  }
+  const maxW=468; if(b.w>maxW){b.h*=maxW/b.w;b.w=maxW;} if(b.h>648){b.w*=648/b.h;b.h=648;}
+  b.ext=/^data:image\/png/i.test(b.src)?"png":"jpeg"; b._ok=true; return b;
+}
+async function normAll(blocks){const out=[];for(const b of blocks){if(b.k==="img"){const n=await normImg(b);if(n)out.push(n);}else out.push(b);}return out;}
+
+/* ---------------- Readers ---------------- */
+async function docxRead(buf){
+  const zip=await JSZip.loadAsync(buf);
+  const X=async p=>{const e=zip.file(p);return e?parseXML(await e.async("string")):null;};
+  const doc=await X("word/document.xml"); if(!doc)throw new Error("This file doesn't open as a Word document.");
+  const sx=await X("word/styles.xml"), nx=await X("word/numbering.xml"), rx=await X("word/_rels/document.xml.rels");
+  const at=(el,a)=>el?el.getAttribute("w:"+a):null, num=v=>v==null||v===""?undefined:parseFloat(v);
+  const on=el=>el?!["0","false","off"].includes(at(el,"val")):undefined;
+  const m=(...o)=>{const r={};for(const x of o)if(x)for(const k in x)if(x[k]!==undefined)r[k]=x[k];return r;};
+  const rp=pPr=>{if(!pPr)return{};const s=xk(pPr,"spacing"),d=xk(pPr,"ind"),j=xk(pPr,"jc"),o={};
+    if(s){o.before=num(at(s,"before"));o.after=num(at(s,"after"));}
+    if(d){o.left=num(at(d,"left")??at(d,"start"));const h=num(at(d,"hanging")),f=num(at(d,"firstLine"));o.fl=h!==undefined?-h:f;}
+    if(j)o.jc=at(j,"val"); return o;};
+  const rr=rPr=>{if(!rPr)return{};const o={};if(xk(rPr,"b"))o.b=on(xk(rPr,"b"));if(xk(rPr,"i"))o.i=on(xk(rPr,"i"));const u=xk(rPr,"u");if(u)o.u=at(u,"val")!=="none";if(xk(rPr,"vanish"))o.hid=on(xk(rPr,"vanish"));return o;};
+  let dP={},dR={},defS=null; const raw={};
+  if(sx){const dd=xk(sx.documentElement,"docDefaults");if(dd){dP=rp(xk(xk(dd,"pPrDefault"),"pPr"));dR=rr(xk(xk(dd,"rPrDefault"),"rPr"));}
+    for(const s of xks(sx.documentElement,"style")){const id=at(s,"styleId"),name=(at(xk(s,"name"),"val")||"").toLowerCase();
+      let h=0;const hm=name.match(/^heading (\d)/)||(id||"").match(/^Heading(\d)$/);if(hm)h=Math.min(3,+hm[1]);if(name==="title")h=1;
+      raw[id]={base:at(xk(s,"basedOn"),"val"),h,p:rp(xk(s,"pPr")),r:rr(xk(s,"rPr")),num:xk(xk(s,"pPr"),"numPr")};
+      if(at(s,"type")==="paragraph"&&at(s,"default")==="1")defS=id;}}
+  const cache={}; const sty=(id,d=0)=>{if(!id||!raw[id]||d>20)return{p:{},r:{},h:0};if(cache[id])return cache[id];const s=raw[id],b=sty(s.base,d+1);return cache[id]={p:m(b.p,s.p),r:m(b.r,s.r),h:s.h||b.h,num:s.num||b.num};};
+  const nums={},abs={};
+  if(nx){for(const a of xks(nx.documentElement,"abstractNum")){const lv={};for(const l of xks(a,"lvl"))lv[at(l,"ilvl")]={fmt:at(xk(l,"numFmt"),"val")||"decimal",text:at(xk(l,"lvlText"),"val")??"%1.",start:num(at(xk(l,"start"),"val"))??1};abs[at(a,"abstractNumId")]=lv;}
+    for(const n of xks(nx.documentElement,"num"))nums[at(n,"numId")]=abs[at(xk(n,"abstractNumId"),"val")];}
+  const cnt={};
+  const label=(nid,il)=>{const lv=nums[nid];if(!lv||!lv[il]||lv[il].fmt==="none")return null;const L=lv[il];if(L.fmt==="bullet")return "•";
+    const c=cnt[nid]||(cnt[nid]={});c[il]=(c[il]??L.start-1)+1;for(const k in c)if(+k>+il)delete c[k];
+    return L.text.replace(/%(\d)/g,(x,d)=>String(c[+d-1]??1));};
+  const rels={}; if(rx)for(const r of rx.documentElement.children)rels[r.getAttribute("Id")]=r.getAttribute("Target");
+  const img=async(rid,cx,cy)=>{let t=rels[rid];if(!t)return null;t=t.replace(/^\//,"");if(!t.startsWith("word/"))t="word/"+t;const e=zip.file(t);if(!e)return null;
+    const ext=t.split(".").pop().toLowerCase(), mime={png:"png",jpg:"jpeg",jpeg:"jpeg",gif:"gif",bmp:"bmp",webp:"webp"}[ext];if(!mime)return null;
+    return {k:"img",src:`data:image/${mime};base64,`+await e.async("base64"),w:cx/12700,h:cy/12700};};
+  const blocks=[];
+  const jcMap={both:"justify",distribute:"justify",center:"center",right:"right",end:"right"};
+  async function para(p){
+    const pPr=xk(p,"pPr"),sid=at(xk(pPr,"pStyle"),"val")||defS,st=sty(sid),pp=m(dP,st.p,rp(pPr)),base=m(dR,st.r);
+    const np=xk(pPr,"numPr")||st.num; let list=null;
+    if(np){const nid=at(xk(np,"numId"),"val");if(nid&&nid!=="0")list=label(nid,at(xk(np,"ilvl"),"val")||"0");}
+    let b=P([],{h:st.h,align:jcMap[pp.jc]||"left",ind:(pp.fl||0)/20,left:(pp.left||0)/20,before:(pp.before||0)/20,after:(pp.after||0)/20,list});
+    const after=[];
+    async function walk(n){for(const c of n.children){const ln=c.localName;
+      if(ln==="r"){const rs=at(xk(xk(c,"rPr"),"rStyle"),"val"),f=m(base,sty(rs).r,rr(xk(c,"rPr")));if(f.hid)continue;
+        for(const e of c.children){const en=e.localName;
+          if(en==="t")addRun(b.runs,e.textContent,f);else if(en==="tab")addRun(b.runs,"\t",f);
+          else if(en==="br"||en==="cr"){if(at(e,"type")==="page")after.push({k:"page"});else addRun(b.runs,"\n",f);}
+          else if(en==="noBreakHyphen")addRun(b.runs,"-",f);
+          else if(en==="drawing"||en==="pict"){const bl=e.getElementsByTagNameNS("*","blip")[0],ex=e.getElementsByTagNameNS("*","extent")[0],id=e.getElementsByTagNameNS("*","imagedata")[0];
+            const rid=bl?bl.getAttribute("r:embed"):id?id.getAttribute("r:id"):null;if(rid){const im=await img(rid,ex?+ex.getAttribute("cx"):0,ex?+ex.getAttribute("cy"):0);if(im)after.push(im);}}}}
+      else if(["hyperlink","ins","smartTag","sdt","sdtContent","fldSimple","customXml","moveTo"].includes(ln))await walk(c);}}
+    await walk(p);
+    if(b.runs.length||!after.length)blocks.push(b); blocks.push(...after);
+  }
+  const body=xk(doc.documentElement,"body");
+  async function walkBody(n){for(const c of n.children){
+    if(c.localName==="p")await para(c);
+    else if(c.localName==="tbl"){for(const tr of xks(c,"tr")){const cells=xks(tr,"tc").map(tc=>[...tc.getElementsByTagNameNS("*","t")].map(t=>t.textContent).join(" ").trim());blocks.push(P([{t:cells.join("\t")}],{after:2}));}blocks.push(P([],{}));}
+    else if(["sdt","sdtContent","customXml"].includes(c.localName))await walkBody(c);}}
+  await walkBody(body);
+  return blocks;
+}
+
+async function pdfRead(buf,onPage){
+  await load("pdfworker"); await load("pdfjs");
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(buf),disableFontFace:true}).promise;
+  const blocks=[]; let any=false;
+  for(let p=1;p<=doc.numPages;p++){
+    if(onPage)onPage(p,doc.numPages);
+    const page=await doc.getPage(p), tc=await page.getTextContent(), lines=[];
+    for(const it of tc.items){if(!("str" in it))continue;const yy=it.transform[5],sz=Math.abs(it.transform[3])||10;
+      let ln=lines.find(l=>Math.abs(l.y-yy)<sz*0.5);if(!ln){ln={y:yy,size:sz,parts:[]};lines.push(ln);}
+      ln.parts.push({x:it.transform[4],s:it.str,w:it.width});ln.size=Math.max(ln.size,sz);}
+    lines.sort((a,b)=>b.y-a.y);
+    for(const l of lines){l.parts.sort((a,b)=>a.x-b.x);let t="",end=null;
+      for(const pt of l.parts){if(end!==null&&pt.x-end>l.size*0.25&&!t.endsWith(" ")&&!pt.s.startsWith(" "))t+=" ";t+=pt.s;end=pt.x+pt.w;}
+      l.text=t.replace(/\s+/g," ").trim();}
+    const sizes=lines.map(l=>l.size).sort((a,b)=>a-b),body=sizes[Math.floor(sizes.length/2)]||11;
+    let cur=null,prevY=null;
+    if(p>1&&any)blocks.push({k:"page"});
+    for(const l of lines){if(!l.text){prevY=l.y;continue;}
+      const gap=prevY===null?0:prevY-l.y, h=l.size>body*1.6?1:l.size>body*1.2?2:0;
+      if(!cur||gap>l.size*1.7||h!==cur.h){cur=P([{t:l.text,b:!!h,i:false,u:false}],{h,after:8});blocks.push(cur);any=true;}
+      else{const r=cur.runs[0];r.t=r.t.endsWith("-")?r.t.slice(0,-1)+l.text:r.t+" "+l.text;}
+      prevY=l.y;}
+    page.cleanup();
+  }
+  await doc.destroy();
+  if(!any)throw new Error("This PDF has no readable text. It's probably a scan or photo of pages.");
+  return blocks;
+}
+
+function txtRead(text){
+  return text.replace(/\r\n?/g,"\n").split("\n").map(l=>P(l?[{t:l,b:false,i:false,u:false}]:[],{}));
+}
+
+async function htmlRead(html,resolveImg){
+  const d=new DOMParser().parseFromString(html,"text/html");
+  const hasEmptyP=[...d.querySelectorAll("p")].some(p=>!p.textContent.trim()&&!p.querySelector("img"));
+  const pAfter=hasEmptyP?0:8;
+  const blocks=[]; let cur=null;
+  const flush=()=>{if(cur){const l=cur.runs[cur.runs.length-1];if(l)l.t=l.t.replace(/[ \n]+$/,"");cur.runs=cur.runs.filter(r=>r.t);if(cur.runs.length||cur.keep)blocks.push(cur);}cur=null;};
+  const add=(t,f)=>{if(!cur)cur=P([],{after:pAfter});if(!cur.runs.length||/[\s\n]$/.test(blockText(cur)))t=t.replace(/^ +/,"");addRun(cur.runs,t,f);};
+  const styleOf=el=>{const s=(el.getAttribute&&el.getAttribute("style")||"").toLowerCase(),o={};
+    const g=k=>{const mm=s.match(new RegExp("(?:^|;)\\s*"+k+"\\s*:\\s*([^;]+)"));return mm?mm[1].trim():null;};
+    const fw=g("font-weight");if(fw)o.b=/bold|[6-9]00/.test(fw);const fs=g("font-style");if(fs)o.i=/italic|oblique/.test(fs);
+    const td=g("text-decoration")||g("text-decoration-line");if(td)o.u=/underline/.test(td);
+    o.align=g("text-align")||el.getAttribute&&el.getAttribute("align");o.ind=g("text-indent");o.ml=g("margin-left");o.pb=g("page-break-before")||g("break-before");return o;};
+  const BLOCK=/^(P|DIV|H[1-6]|LI|BLOCKQUOTE|PRE|TR|SECTION|ARTICLE|HEADER|FOOTER|ASIDE|NAV|FIGURE|FIGCAPTION|DT|DD|ADDRESS|CENTER|TABLE|TBODY|THEAD|TFOOT|UL|OL|DL|MAIN|HR|FORM)$/;
+  async function walk(node,f,pre){
+    for(const c of node.childNodes){
+      if(c.nodeType===3){const t=pre?c.textContent:c.textContent.replace(/\s+/g," ");if(t)add(t,f);continue;}
+      if(c.nodeType!==1)continue;
+      const tag=c.tagName.toUpperCase();
+      if(/^(SCRIPT|STYLE|HEAD|NOSCRIPT|TEMPLATE|TITLE|META|LINK|SVG)$/.test(tag))continue;
+      if(tag==="BR"){add("\n",f);continue;}
+      if(tag==="IMG"){const src=c.getAttribute("src");if(!src)continue;const data=await resolveImg(src);if(!data)continue;flush();
+        const w=parseFloat(c.getAttribute("width"))*0.75||0,h=parseFloat(c.getAttribute("height"))*0.75||0;blocks.push({k:"img",src:data,w,h});continue;}
+      const s=styleOf(c), nf={b:s.b??(f.b||/^(B|STRONG|TH)$/.test(tag)||/^H[1-6]$/.test(tag)),i:s.i??(f.i||/^(I|EM|CITE|VAR|DFN)$/.test(tag)),u:s.u??(f.u||/^(U|INS)$/.test(tag))};
+      if(BLOCK.test(tag)){
+        let inherit=null;
+        if(cur&&cur.list&&!blockText(cur).trim()&&/^(P|DIV)$/.test(tag)){inherit=cur.list;cur=null;}
+        flush();
+        if(s.pb==="page"||s.pb==="always")blocks.push({k:"page"});
+        if(tag==="HR"){blocks.push(P([],{}));continue;}
+        const container=/^(TABLE|TBODY|THEAD|TFOOT|UL|OL|DL|SECTION|ARTICLE|MAIN|HEADER|FOOTER|ASIDE|NAV|FORM|FIGURE)$/.test(tag);
+        if(!container){
+          const al={center:"center",right:"right",end:"right",justify:"justify"}[(s.align||"").trim()]||(tag==="CENTER"?"center":"left");
+          const hm=tag.match(/^H([1-6])$/), o={align:al,ind:toPt(s.ind),left:toPt(s.ml),after:pAfter,keep:/^(P|LI|H[1-6])$/.test(tag)};
+          if(hm){o.h=Math.min(3,+hm[1]);o.before=12;o.after=6;}
+          if(tag==="LI"){const par=c.parentElement;o.list=par&&par.tagName==="OL"?([...par.children].filter(x=>x.tagName==="LI").indexOf(c)+(parseInt(par.getAttribute("start"))||1))+".":"•";o.after=2;}
+          if(tag==="BLOCKQUOTE")o.left=36;
+          if(inherit){o.list=inherit;o.after=2;}
+          cur=P([],o);
+        }
+        if(tag==="TR"){let first=true;for(const td of c.children){if(!first)add("\t",nf);first=false;await walk(td,nf,false);}}
+        else await walk(c,nf,pre||tag==="PRE");
+        flush();
+      } else await walk(c,nf,pre);
+    }
+  }
+  await walk(d.body||d.documentElement,{},false); flush();
+  return blocks;
+}
+
+function rtfRead(s){
+  const blocks=[]; let runs=[], st={b:false,i:false,u:false,skip:false,pict:null,noPict:false}; const stack=[];
+  let para={align:"left",ind:0,left:0,before:0,after:0}, uc=1, skipN=0, i=0;
+  const SKIP=new Set(["fonttbl","colortbl","stylesheet","info","header","headerl","headerr","headerf","footer","footerl","footerr","footerf","footnote","fldinst","listtable","listoverridetable","rsidtbl","generator","themedata","colorschememapping","latentstyles","datastore","mmathPr","pgdsctbl","xmlnstbl","revtbl","object","annotation","atnid","atnauthor","bkmkstart","bkmkend","filetbl","protusertbl"]);
+  const text=t=>{if(st.pict){st.pict.hex+=t.replace(/[^0-9a-f]/gi,"");return;}if(st.skip)return;
+    if(skipN>0){const k=Math.min(skipN,t.length);t=t.slice(k);skipN-=k;}addRun(runs,t,st);};
+  const endPara=()=>{blocks.push(P(runs,{align:para.align,ind:para.ind,left:para.left,before:para.before,after:para.after}));runs=[];};
+  const cp=new TextDecoder("windows-1252");
+  while(i<s.length){
+    const c=s[i];
+    if(c==="{"){stack.push(st);st=Object.assign({},st);if(st.pict){st.pict=null;st.skip=true;}i++;continue;}
+    if(c==="}"){if(st.pict&&st.pict.hex&&st.pict.type){const p=st.pict;blocks.push(...(runs.length?(endPara(),[]):[]));
+        const bytes=new Uint8Array(p.hex.length/2|0);for(let k=0;k<bytes.length;k++)bytes[k]=parseInt(p.hex.substr(k*2,2),16);
+        blocks.push({k:"img",src:`data:image/${p.type};base64,`+bytesToB64(bytes),w:p.w,h:p.h});}
+      st=stack.pop()||st;i++;continue;}
+    if(c==="\\"){
+      const n=s[i+1];
+      if(n==="\\"||n==="{"||n==="}"){text(n);i+=2;continue;}
+      if(n==="'"){const ch=cp.decode(new Uint8Array([parseInt(s.substr(i+2,2),16)]));if(skipN>0)skipN--;else text(ch);i+=4;continue;}
+      if(n==="*"){st.skip=true;i+=2;continue;}
+      if(n==="~"){text(" ");i+=2;continue;}
+      if(n==="_"){text("-");i+=2;continue;}
+      if(n==="-"){i+=2;continue;}
+      if(n==="\n"||n==="\r"){if(!st.skip)endPara();i+=2;continue;}
+      const mm=/^([a-zA-Z]+)(-?\d+)? ?/.exec(s.slice(i+1,i+40));
+      if(!mm){i+=2;continue;}
+      i+=1+mm[0].length; const w=mm[1], v=mm[2]!==undefined?parseInt(mm[2]):null;
+      if(SKIP.has(w)){st.skip=true;continue;}
+      switch(w){
+        case "par": if(!st.skip)endPara(); break;
+        case "line": text("\n"); break;
+        case "tab": case "cell": text("\t"); break;
+        case "row": if(!st.skip)endPara(); break;
+        case "page": if(!st.skip){if(runs.length)endPara();blocks.push({k:"page"});} break;
+        case "pard": para={align:"left",ind:0,left:0,before:0,after:0}; break;
+        case "plain": st.b=st.i=st.u=false; break;
+        case "b": st.b=v!==0; break; case "i": st.i=v!==0; break;
+        case "ul": st.u=v!==0; break; case "ulnone": st.u=false; break;
+        case "qc": para.align="center"; break; case "qr": para.align="right"; break; case "qj": para.align="justify"; break; case "ql": para.align="left"; break;
+        case "fi": para.ind=(v||0)/20; break; case "li": para.left=(v||0)/20; break;
+        case "sb": para.before=(v||0)/20; break; case "sa": para.after=(v||0)/20; break;
+        case "u": if(!st.skip&&!st.pict){addRun(runs,String.fromCharCode(v<0?v+65536:v),st);skipN=uc;} break;
+        case "uc": uc=v||0; break;
+        case "shppict": st.skip=false; break;
+        case "nonshppict": st.skip=true; st.noPict=true; break;
+        case "pict": if(st.noPict){st.skip=true;break;} st.skip=true; st.pict={hex:"",type:null,w:0,h:0}; break;
+        case "pngblip": if(st.pict)st.pict.type="png"; break;
+        case "jpegblip": if(st.pict)st.pict.type="jpeg"; break;
+        case "picwgoal": if(st.pict)st.pict.w=v/20; break;
+        case "pichgoal": if(st.pict)st.pict.h=v/20; break;
+        case "bin": i+=v||0; break;
+        case "emdash": text("—"); break; case "endash": text("–"); break;
+        case "lquote": text("‘"); break; case "rquote": text("’"); break; case "ldblquote": text("“"); break; case "rdblquote": text("”"); break;
+        case "bullet": text("•"); break;
+      }
+      continue;
+    }
+    if(c==="\r"||c==="\n"){i++;continue;}
+    let j=i; while(j<s.length&&!"\\{}\r\n".includes(s[j]))j++;
+    text(s.slice(i,j)); i=j;
+  }
+  if(runs.length)endPara();
+  while(blocks.length&&blocks[blocks.length-1].k==="p"&&!blocks[blocks.length-1].runs.length)blocks.pop();
+  return blocks;
+}
+
+async function odtRead(buf){
+  const zip=await JSZip.loadAsync(buf);
+  const X=async p=>{const e=zip.file(p);return e?parseXML(await e.async("string")):null;};
+  const content=await X("content.xml"); if(!content)throw new Error("This file doesn't open as an OpenDocument file.");
+  const sx=await X("styles.xml"), S={};
+  const readStyles=root=>{if(!root)return;for(const s of root.getElementsByTagNameNS("*","style")){if(s.localName!=="style")continue;
+    const tp=xk(s,"text-properties"),pp=xk(s,"paragraph-properties"),o={parent:xa(s,"style:parent-style-name")};
+    if(tp){const fw=xa(tp,"fo:font-weight");if(fw)o.b=fw==="bold"||+fw>=600;const fs=xa(tp,"fo:font-style");if(fs)o.i=fs==="italic";const u=xa(tp,"style:text-underline-style");if(u)o.u=u!=="none";}
+    if(pp){const a=xa(pp,"fo:text-align");if(a)o.align={center:"center",end:"right",right:"right",justify:"justify"}[a]||"left";
+      if(xa(pp,"fo:text-indent"))o.ind=toPt(xa(pp,"fo:text-indent"));if(xa(pp,"fo:margin-left"))o.left=toPt(xa(pp,"fo:margin-left"));
+      if(xa(pp,"fo:margin-top"))o.before=toPt(xa(pp,"fo:margin-top"));if(xa(pp,"fo:margin-bottom"))o.after=toPt(xa(pp,"fo:margin-bottom"));
+      if(xa(pp,"fo:break-before")==="page")o.pb=true;}
+    S[xa(s,"style:name")]=o;}};
+  readStyles(sx&&sx.documentElement); readStyles(content.documentElement);
+  const res=(n,d=0)=>{const s=S[n];if(!s||d>20)return{};const p=res(s.parent,d+1),r=Object.assign({},p);for(const k in s)if(s[k]!==undefined&&k!=="parent"&&k!=="pb")r[k]=s[k];r.pb=s.pb;return r;};
+  const blocks=[];
+  async function inline(node,f,b,after){
+    for(const c of node.childNodes){
+      if(c.nodeType===3){addRun(b.runs,c.textContent.replace(/\s+/g," "),f);continue;}
+      if(c.nodeType!==1)continue; const ln=c.localName;
+      if(ln==="span"){const s=res(xa(c,"text:style-name"));await inline(c,{b:s.b??f.b,i:s.i??f.i,u:s.u??f.u},b,after);}
+      else if(ln==="s")addRun(b.runs," ".repeat(parseInt(xa(c,"text:c"))||1),f);
+      else if(ln==="tab")addRun(b.runs,"\t",f);
+      else if(ln==="line-break")addRun(b.runs,"\n",f);
+      else if(ln==="a"||ln==="meta"||ln==="ruby")await inline(c,f,b,after);
+      else if(ln==="frame"){const im=xk(c,"image");const href=im&&xa(im,"xlink:href");const e=href&&zip.file(href);
+        if(e){const ext=href.split(".").pop().toLowerCase(),mime={png:"png",jpg:"jpeg",jpeg:"jpeg",gif:"gif",webp:"webp",svg:"svg+xml"}[ext];
+          if(mime)after.push({k:"img",src:`data:image/${mime};base64,`+await e.async("base64"),w:toPt(xa(c,"svg:width")),h:toPt(xa(c,"svg:height"))});}}
+    }
+  }
+  async function para(el,extra){
+    const s=res(xa(el,"text:style-name")), h=el.localName==="h"?Math.min(3,parseInt(xa(el,"text:outline-level"))||1):0;
+    if(s.pb)blocks.push({k:"page"});
+    const b=P([],Object.assign({h,align:s.align||"left",ind:s.ind||0,left:s.left||0,before:s.before||0,after:s.after||0},extra||{})), after=[];
+    await inline(el,{b:s.b||!!h,i:!!s.i,u:!!s.u},b,after);
+    const l=b.runs[0]; if(l)l.t=l.t.replace(/^ +/,"");
+    if(b.runs.length||!after.length)blocks.push(b); blocks.push(...after);
+  }
+  async function walk(n,listDepth){
+    for(const c of n.children){const ln=c.localName;
+      if(ln==="p"||ln==="h")await para(c,listDepth?{list:"•",left:18*listDepth}:null);
+      else if(ln==="list"){for(const li of xks(c,"list-item").concat(xks(c,"list-header")))await walk(li,(listDepth||0)+1);}
+      else if(ln==="table"){for(const tr of c.getElementsByTagNameNS("*","table-row")){const cells=xks(tr,"table-cell").map(tc=>tc.textContent.trim());blocks.push(P([{t:cells.join("\t")}],{after:2}));}blocks.push(P([],{}));}
+      else if(["section","text","body","list-item","index-body","table-of-content"].includes(ln))await walk(c,listDepth);
+    }
+  }
+  await walk(xk(xk(content.documentElement,"body"),"text"),0);
+  return blocks;
+}
+
+async function epubRead(buf){
+  const zip=await JSZip.loadAsync(buf);
+  const cont=zip.file("META-INF/container.xml"); if(!cont)throw new Error("This file doesn't open as an ePub.");
+  const opfPath=parseXML(await cont.async("string")).getElementsByTagNameNS("*","rootfile")[0].getAttribute("full-path");
+  const opf=parseXML(await zip.file(opfPath).async("string")), dir=opfPath.includes("/")?opfPath.replace(/[^/]+$/,""):"";
+  const items={}; for(const it of opf.getElementsByTagNameNS("*","item"))items[it.getAttribute("id")]=it.getAttribute("href");
+  const norm=p=>{const out=[];for(const s of p.split("/")){if(s==="..")out.pop();else if(s&&s!==".")out.push(s);}return out.join("/");};
+  const blocks=[]; let first=true;
+  for(const ref of opf.getElementsByTagNameNS("*","itemref")){
+    const href=items[ref.getAttribute("idref")]; if(!href)continue;
+    const path=norm(dir+decodeURIComponent(href)), e=zip.file(path); if(!e)continue;
+    const base=path.replace(/[^/]+$/,"");
+    const bl=await htmlRead(await e.async("string"),async src=>{if(src.startsWith("data:"))return src;const f=zip.file(norm(base+decodeURIComponent(src.split("#")[0])));if(!f)return null;
+      const ext=src.split(".").pop().toLowerCase(),mime={png:"png",jpg:"jpeg",jpeg:"jpeg",gif:"gif",webp:"webp",svg:"svg+xml"}[ext];return mime?`data:image/${mime};base64,`+await f.async("base64"):null;});
+    if(!first&&bl.length)blocks.push({k:"page"}); if(bl.length)first=false;
+    blocks.push(...bl);
+  }
+  return blocks;
+}
+
+/* ---------------- Writers ---------------- */
+const MIME={pdf:"application/pdf",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",txt:"text/plain;charset=utf-8",rtf:"application/rtf",
+  odt:"application/vnd.oasis.opendocument.text",html:"text/html;charset=utf-8",epub:"application/epub+zip",jpg:"image/jpeg",png:"image/png",webp:"image/webp",
+  xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",csv:"text/csv;charset=utf-8",zip:"application/zip"};
+
+async function writeDocx(blocks,asBuffer){
+  blocks=await normAll(blocks);
+  const zip=new JSZip(); let body="", rels="", imgN=0, hasPng=false, hasJpg=false;
+  const runXml=r=>{const pr=(r.b?"<w:b/>":"")+(r.i?"<w:i/>":"")+(r.u?'<w:u w:val="single"/>':"");
+    return r.t.split(/(\t|\n)/).filter(x=>x!=="").map(x=>`<w:r>${pr?`<w:rPr>${pr}</w:rPr>`:""}${x==="\t"?"<w:tab/>":x==="\n"?"<w:br/>":`<w:t xml:space="preserve">${esc(x)}</w:t>`}</w:r>`).join("");};
+  for(const b of blocks){
+    if(b.k==="page"){body+='<w:p><w:r><w:br w:type="page"/></w:r></w:p>';continue;}
+    if(b.k==="img"){imgN++;const id="rIdImg"+imgN,ext=b.ext==="png"?"png":"jpeg",cx=Math.round(b.w*12700),cy=Math.round(b.h*12700);
+      if(ext==="png")hasPng=true;else hasJpg=true;
+      zip.file(`word/media/image${imgN}.${ext}`,b.src.split(",")[1],{base64:true});
+      rels+=`<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/image${imgN}.${ext}"/>`;
+      body+=`<w:p><w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${imgN}" name="Picture ${imgN}"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${imgN}" name="image${imgN}.${ext}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${id}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r></w:p>`;continue;}
+    let left=b.left||0, fl=b.ind||0;
+    if(b.list){left=Math.max(left,36);fl=-18;}
+    let pPr=(b.h?`<w:pStyle w:val="Heading${b.h}"/>`:"")+`<w:spacing w:before="${Math.round((b.before||0)*20)}" w:after="${Math.round((b.after||0)*20)}" w:line="240" w:lineRule="auto"/>`;
+    if(left||fl)pPr+=`<w:ind w:left="${Math.round(left*20)}"${fl<0?` w:hanging="${Math.round(-fl*20)}"`:fl>0?` w:firstLine="${Math.round(fl*20)}"`:""}/>`;
+    const jc={center:"center",right:"right",justify:"both"}[b.align]; if(jc)pPr+=`<w:jc w:val="${jc}"/>`;
+    body+=`<w:p><w:pPr>${pPr}</w:pPr>${b.list?runXml({t:b.list+"\t"}):""}${b.runs.map(runXml).join("")}</w:p>`;
+  }
+  const W='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
+  zip.file("[Content_Types].xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>${hasPng?'<Default Extension="png" ContentType="image/png"/>':""}${hasJpg?'<Default Extension="jpeg" ContentType="image/jpeg"/>':""}<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`);
+  zip.file("_rels/.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`);
+  zip.file("word/_rels/document.xml.rels",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>${rels}</Relationships>`);
+  const hs=(n,sz)=>`<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:pPr><w:keepNext/><w:outlineLvl w:val="${n-1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${sz}"/></w:rPr></w:style>`;
+  zip.file("word/styles.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>${hs(1,36)}${hs(2,28)}${hs(3,24)}</w:styles>`);
+  zip.file("word/document.xml",`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document ${W}><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>`);
+  return zip.generateAsync({type:asBuffer?"arraybuffer":"blob",compression:"DEFLATE",mimeType:MIME.docx});
+}
+
+function writeTxt(blocks){
+  const out=[];
+  for(const b of blocks){
+    if(b.k==="page"){out.push("");continue;}
+    if(b.k==="img"){out.push("[picture]");continue;}
+    let t=blockText(b); if(b.list)t=b.list+" "+t; else if((b.ind||0)>=18)t="\t"+t;
+    if(b.before>=6&&out.length&&out[out.length-1]!=="")out.push("");
+    out.push(t); if(b.after>=6)out.push("");
+  }
+  while(out.length&&out[out.length-1]==="")out.pop();
+  return new Blob([out.join("\r\n")+"\r\n"],{type:MIME.txt});
+}
+
+function blocksToHtmlBody(blocks,xhtml,imgSrc){
+  let h="";
+  const runH=r=>{let t=esc(r.t).replace(/\n/g,xhtml?"<br/>":"<br>").replace(/\t/g,'<span class="tab"> </span>');if(r.u)t=`<u>${t}</u>`;if(r.i)t=`<em>${t}</em>`;if(r.b)t=`<strong>${t}</strong>`;return t;};
+  let n=0;
+  for(const b of blocks){
+    if(b.k==="page"){h+=xhtml?'<div class="pagebreak"></div>\n':'<div class="pagebreak"></div>\n';continue;}
+    if(b.k==="img"){n++;h+=`<p class="pic"><img src="${esc(imgSrc?imgSrc(b,n):b.src)}" alt="" style="width:${Math.round(b.w/0.75)}px;max-width:100%;height:auto"${xhtml?"/":""}></p>\n`;continue;}
+    const st=[];
+    if(b.align&&b.align!=="left")st.push("text-align:"+b.align);
+    if(b.ind)st.push(`text-indent:${+b.ind.toFixed(1)}pt`);
+    if(b.left)st.push(`margin-left:${+b.left.toFixed(1)}pt`);
+    st.push(`margin-top:${+(b.before||0).toFixed(1)}pt`,`margin-bottom:${+(b.after||0).toFixed(1)}pt`);
+    const tag=b.h?"h"+b.h:"p", inner=(b.list?esc(b.list)+" ":"")+b.runs.map(runH).join("");
+    h+=`<${tag} style="${st.join(";")}">${inner||(xhtml?"<br/>":"<br>")}</${tag}>\n`;
+  }
+  return h;
+}
+const docCss="body{font-family:Arial,Helvetica,sans-serif;font-size:11pt;line-height:1.15;max-width:42em;margin:2em auto;padding:0 1em;color:#111}p,h1,h2,h3{margin:0}h1{font-size:18pt}h2{font-size:14pt}h3{font-size:12pt}.tab{display:inline-block;width:3em}.pagebreak{page-break-after:always;break-after:page;height:1.5em}.pic{text-align:center}";
+function writeHtml(blocks,title){
+  return new Blob([`<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>${esc(title)}</title>\n<style>${docCss}</style>\n</head>\n<body>\n${blocksToHtmlBody(blocks,false)}</body>\n</html>\n`],{type:MIME.html});
+}
+
+async function writeRtf(blocks){
+  blocks=await normAll(blocks);
+  const enc=t=>{let o="";for(const ch of t){const c=ch.codePointAt(0);
+      if(ch==="\\"||ch==="{"||ch==="}")o+="\\"+ch;else if(ch==="\t")o+="\\tab ";else if(ch==="\n")o+="\\line ";
+      else if(c<128)o+=ch;else if(c<65536){o+="\\u"+(c>32767?c-65536:c)+"?";}else{const s=ch;for(let k=0;k<s.length;k++){const u=s.charCodeAt(k);o+="\\u"+(u>32767?u-65536:u)+"?";}}}return o;};
+  let o="{\\rtf1\\ansi\\ansicpg1252\\deff0\\uc1{\\fonttbl{\\f0\\fswiss Arial;}}\\viewkind4\\f0\\fs22\n";
+  for(const b of blocks){
+    if(b.k==="page"){o+="\\page\n";continue;}
+    if(b.k==="img"){const bytes=b64ToBytes(b.src.split(",")[1]);let hex="";for(let k=0;k<bytes.length;k++){hex+=(bytes[k]<16?"0":"")+bytes[k].toString(16);if(k%64===63)hex+="\n";}
+      o+=`\\pard\\qc{\\pict\\${b.ext==="png"?"pngblip":"jpegblip"}\\picwgoal${Math.round(b.w*20)}\\pichgoal${Math.round(b.h*20)}\n${hex}}\\par\n`;continue;}
+    let left=b.left||0,fl=b.ind||0; if(b.list){left=Math.max(left,36);fl=-18;}
+    const q={center:"\\qc",right:"\\qr",justify:"\\qj"}[b.align]||"\\ql";
+    o+=`\\pard${q}\\sb${Math.round((b.before||0)*20)}\\sa${Math.round((b.after||0)*20)}${left?"\\li"+Math.round(left*20):""}${fl?"\\fi"+Math.round(fl*20):""}${left?"\\tx"+Math.round(left*20):""}`;
+    o+=b.h?`\\fs${[0,36,28,24][b.h]}\\b `:"\\fs22 ";
+    if(b.list)o+=enc(b.list)+"\\tab ";
+    for(const r of b.runs)o+=`{${r.b&&!b.h?"\\b ":""}${r.i?"\\i ":""}${r.u?"\\ul ":""}${enc(r.t)}}`;
+    o+=(b.h?"\\b0":"")+"\\par\n";
+  }
+  o+="}";
+  return new Blob([o],{type:MIME.rtf});
+}
+
+async function writeOdt(blocks){
+  blocks=await normAll(blocks);
+  const zip=new JSZip(); zip.file("mimetype","application/vnd.oasis.opendocument.text",{compression:"STORE"});
+  const pStyles={},tStyles={}; let auto="",body="",img=0,pics="";
+  const pName=b=>{let left=b.left||0,fl=b.ind||0;if(b.list){left=Math.max(left,36);fl=-18;}
+    const key=[b.h,b.align,left,fl,b.before||0,b.after||0].join("|");if(pStyles[key])return pStyles[key];const n="P"+(Object.keys(pStyles).length+1);pStyles[key]=n;
+    const al={center:"center",right:"end",justify:"justify"}[b.align]||"start";
+    auto+=`<style:style style:name="${n}" style:family="paragraph" style:parent-style-name="Standard"><style:paragraph-properties fo:text-align="${al}" fo:margin-left="${left}pt" fo:text-indent="${fl}pt" fo:margin-top="${b.before||0}pt" fo:margin-bottom="${b.after||0}pt"/>${b.h?`<style:text-properties fo:font-size="${[0,18,14,12][b.h]}pt" fo:font-weight="bold"/>`:""}</style:style>`;return n;};
+  const tName=r=>{const key=(r.b?"b":"")+(r.i?"i":"")+(r.u?"u":"");if(!key)return null;if(tStyles[key])return tStyles[key];const n="T"+(Object.keys(tStyles).length+1);tStyles[key]=n;
+    auto+=`<style:style style:name="${n}" style:family="text"><style:text-properties${r.b?' fo:font-weight="bold"':""}${r.i?' fo:font-style="italic"':""}${r.u?' style:text-underline-style="solid" style:text-underline-width="auto" style:text-underline-color="font-color"':""}/></style:style>`;return n;};
+  const textX=t=>esc(t).split(/(\t|\n| {2,})/).map(x=>x==="\t"?"<text:tab/>":x==="\n"?"<text:line-break/>":/^ {2,}$/.test(x)?` <text:s text:c="${x.length-1}"/>`:x).join("");
+  let breakNext=false;
+  for(const b of blocks){
+    if(b.k==="page"){breakNext=true;continue;}
+    if(b.k==="img"){img++;const ext=b.ext==="png"?"png":"jpg",path=`Pictures/image${img}.${ext}`;zip.file(path,b.src.split(",")[1],{base64:true});
+      pics+=`<manifest:file-entry manifest:full-path="${path}" manifest:media-type="image/${b.ext==="png"?"png":"jpeg"}"/>`;
+      body+=`<text:p text:style-name="${breakNext?"PB":"PC"}"><draw:frame draw:name="image${img}" text:anchor-type="as-char" svg:width="${b.w.toFixed(1)}pt" svg:height="${b.h.toFixed(1)}pt"><draw:image xlink:href="${path}" xlink:type="simple" xlink:show="embed" xlink:actuate="onLoad"/></draw:frame></text:p>`;breakNext=false;continue;}
+    const n=pName(b),inner=(b.list?textX(b.list)+"<text:tab/>":"")+b.runs.map(r=>{const t=tName(r),x=textX(r.t);return t?`<text:span text:style-name="${t}">${x}</text:span>`:x;}).join("");
+    if(breakNext){body+='<text:p text:style-name="PB"/>';breakNext=false;}
+    body+=b.h?`<text:h text:style-name="${n}" text:outline-level="${b.h}">${inner}</text:h>`:`<text:p text:style-name="${n}">${inner}</text:p>`;
+  }
+  auto+='<style:style style:name="PB" style:family="paragraph"><style:paragraph-properties fo:break-before="page"/></style:style><style:style style:name="PC" style:family="paragraph"><style:paragraph-properties fo:text-align="center"/></style:style>';
+  const NS='xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:draw="urn:oasis:names:tc:opendocument:xmlns:drawing:1.0" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" office:version="1.2"';
+  zip.file("content.xml",`<?xml version="1.0" encoding="UTF-8"?><office:document-content ${NS}><office:automatic-styles>${auto}</office:automatic-styles><office:body><office:text>${body}</office:text></office:body></office:document-content>`);
+  zip.file("styles.xml",`<?xml version="1.0" encoding="UTF-8"?><office:document-styles ${NS}><office:styles><style:default-style style:family="paragraph"><style:text-properties fo:font-family="Arial" fo:font-size="11pt"/></style:default-style><style:style style:name="Standard" style:family="paragraph" style:class="text"/></office:styles><office:automatic-styles><style:page-layout style:name="pm1"><style:page-layout-properties fo:page-width="8.5in" fo:page-height="11in" fo:margin-top="1in" fo:margin-bottom="1in" fo:margin-left="1in" fo:margin-right="1in"/></style:page-layout></office:automatic-styles><office:master-styles><style:master-page style:name="Standard" style:page-layout-name="pm1"/></office:master-styles></office:document-styles>`);
+  zip.file("META-INF/manifest.xml",`<?xml version="1.0" encoding="UTF-8"?><manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2"><manifest:file-entry manifest:full-path="/" manifest:version="1.2" manifest:media-type="application/vnd.oasis.opendocument.text"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>${pics}</manifest:manifest>`);
+  return zip.generateAsync({type:"blob",compression:"DEFLATE",mimeType:MIME.odt});
+}
+
+async function writeEpub(blocks,fallbackTitle){
+  blocks=await normAll(blocks);
+  const zip=new JSZip(); zip.file("mimetype","application/epub+zip",{compression:"STORE"});
+  zip.file("META-INF/container.xml",'<?xml version="1.0" encoding="UTF-8"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
+  const firstH=blocks.find(b=>b.k==="p"&&b.h&&blockText(b).trim()), title=(firstH?blockText(firstH).trim():fallbackTitle).slice(0,200);
+  // split into chapters at top-level headings
+  const topH=blocks.some(b=>b.h===1)?1:blocks.some(b=>b.h===2)?2:0;
+  const chapters=[]; let cur={title:"",blocks:[]};
+  for(const b of blocks){
+    if(b.k==="page"){continue;}
+    if(topH&&b.k==="p"&&b.h===topH&&cur.blocks.some(x=>x.k==="img"||blockText(x).trim())){chapters.push(cur);cur={title:"",blocks:[]};}
+    if(!cur.title&&b.k==="p"&&b.h&&blockText(b).trim())cur.title=blockText(b).trim();
+    cur.blocks.push(b);
+  }
+  chapters.push(cur);
+  let man="",spine="",nav="",imgs=0;
+  chapters.forEach((c,i)=>{
+    const id="ch"+(i+1), ct=c.title||(chapters.length>1?"Part "+(i+1):title);
+    const body=blocksToHtmlBody(c.blocks,true,b=>{imgs++;const name=`images/img${imgs}.${b.ext==="png"?"png":"jpg"}`;zip.file("OEBPS/"+name,b.src.split(",")[1],{base64:true});
+      man+=`<item id="img${imgs}" href="${name}" media-type="image/${b.ext==="png"?"png":"jpeg"}"/>`;return name;});
+    zip.file(`OEBPS/${id}.xhtml`,`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en">\n<head><meta charset="UTF-8"/><title>${esc(ct)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>\n${body}</body>\n</html>\n`);
+    man+=`<item id="${id}" href="${id}.xhtml" media-type="application/xhtml+xml"/>`; spine+=`<itemref idref="${id}"/>`;
+    nav+=`<li><a href="${id}.xhtml">${esc(ct)}</a></li>`;
+  });
+  zip.file("OEBPS/style.css",docCss.replace("max-width:42em;margin:2em auto;padding:0 1em;","margin:0;padding:0;")+"img{max-width:100%}");
+  zip.file("OEBPS/nav.xhtml",`<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" lang="en" xml:lang="en"><head><meta charset="UTF-8"/><title>Contents</title></head><body><nav epub:type="toc" id="toc"><h1>Contents</h1><ol>${nav}</ol></nav></body></html>`);
+  const uid="urn:uuid:"+(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2));
+  const mod=new Date().toISOString().replace(/\.\d+Z$/,"Z");
+  zip.file("OEBPS/content.opf",`<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="en"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">${uid}</dc:identifier><dc:title>${esc(title)}</dc:title><dc:language>en</dc:language><meta property="dcterms:modified">${mod}</meta></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="css" href="style.css" media-type="text/css"/>${man}</manifest><spine>${spine}</spine></package>`);
+  return zip.generateAsync({type:"blob",compression:"DEFLATE",mimeType:MIME.epub});
+}
+
+/* ---------- Word → PDF ---------- */
+// Reads the .docx layout directly so spacing, indents, blank lines and styling match the original.
+async function docxToPdf(f){
+  await Promise.all([load("jszip"),load("jspdf")]); prog(0.2);
+  status("Reading document…");
+  let zip; try{ zip=await JSZip.loadAsync(await f.arrayBuffer()); }catch(e){ throw new Error("This file doesn't open as a Word document."); }
+  const rd=async p=>{const e=zip.file(p);return e?new DOMParser().parseFromString(await e.async("string"),"application/xml"):null;};
+  const docX=await rd("word/document.xml"); if(!docX) throw new Error("This file doesn't open as a Word document.");
+  const stylesX=await rd("word/styles.xml"), numX=await rd("word/numbering.xml"), relsX=await rd("word/_rels/document.xml.rels");
+  prog(0.35);
+
+  const kids=(el,n)=>el?[...el.children].filter(c=>c.localName===n):[];
+  const kid=(el,n)=>el?[...el.children].find(c=>c.localName===n):null;
+  const at=(el,a)=>el?el.getAttribute("w:"+a):null;
+  const num=v=>v==null||v===""?undefined:parseFloat(v);
+  const onoff=el=>el?!["0","false","off"].includes(at(el,"val")):undefined;
+  const merge=(...os)=>{const r={};for(const o of os)if(o)for(const k in o)if(o[k]!==undefined)r[k]=o[k];return r;};
+
+  function readP(pPr){
+    if(!pPr)return {};
+    const sp=kid(pPr,"spacing"), ind=kid(pPr,"ind"), jc=kid(pPr,"jc"), o={};
+    if(sp){o.before=num(at(sp,"before"));o.after=num(at(sp,"after"));o.line=num(at(sp,"line"));o.lineRule=at(sp,"lineRule")||undefined;
+ }
+    if(ind){o.left=num(at(ind,"left")??at(ind,"start"));o.right=num(at(ind,"right")??at(ind,"end"));
+      const fl=num(at(ind,"firstLine")),hg=num(at(ind,"hanging")); if(hg!==undefined)o.firstLine=-hg; else if(fl!==undefined)o.firstLine=fl;}
+    if(jc)o.jc=at(jc,"val");
+    if(kid(pPr,"contextualSpacing"))o.contextual=onoff(kid(pPr,"contextualSpacing"));
+    if(kid(pPr,"pageBreakBefore"))o.pageBreakBefore=onoff(kid(pPr,"pageBreakBefore"));
+    return o;
+  }
+  function readR(rPr){
+    if(!rPr)return {};
+    const o={}, sz=kid(rPr,"sz"), rf=kid(rPr,"rFonts"), col=kid(rPr,"color"), u=kid(rPr,"u"), va=kid(rPr,"vertAlign");
+    if(kid(rPr,"b"))o.b=onoff(kid(rPr,"b")); if(kid(rPr,"i"))o.i=onoff(kid(rPr,"i"));
+    if(u)o.u=at(u,"val")!=="none"; if(sz)o.sz=num(at(sz,"val"))/2;
+    if(rf&&(at(rf,"ascii")||at(rf,"hAnsi")))o.font=at(rf,"ascii")||at(rf,"hAnsi");
+    if(col&&/^[0-9a-f]{6}$/i.test(at(col,"val")||""))o.color="#"+at(col,"val");
+    if(kid(rPr,"caps"))o.caps=onoff(kid(rPr,"caps"));
+    if(va&&at(va,"val")!=="baseline")o.small=true;
+    if(kid(rPr,"vanish"))o.hidden=onoff(kid(rPr,"vanish"));
+    return o;
+  }
+
+  // styles
+  const styleRaw={}; let defP={}, defR={}, defParaStyle=null;
+  if(stylesX){
+    const dd=kid(stylesX.documentElement,"docDefaults");
+    if(dd){defP=readP(kid(kid(dd,"pPrDefault"),"pPr"));defR=readR(kid(kid(dd,"rPrDefault"),"rPr"));}
+    for(const s of kids(stylesX.documentElement,"style")){
+      const id=at(s,"styleId"); styleRaw[id]={basedOn:at(kid(s,"basedOn"),"val"),p:readP(kid(s,"pPr")),r:readR(kid(s,"rPr")),num:kid(kid(s,"pPr"),"numPr")};
+      if(at(s,"type")==="paragraph"&&at(s,"default")==="1")defParaStyle=id;
+    }
+  }
+  const styleCache={};
+  function style(id,depth=0){
+    if(!id||!styleRaw[id]||depth>20)return {p:{},r:{}};
+    if(styleCache[id])return styleCache[id];
+    const s=styleRaw[id], b=style(s.basedOn,depth+1);
+    return styleCache[id]={p:merge(b.p,s.p),r:merge(b.r,s.r),num:s.num||b.num};
+  }
+
+  // numbering
+  const numMap={}, absMap={};
+  if(numX){
+    for(const a of kids(numX.documentElement,"abstractNum")){
+      const lv={}; for(const l of kids(a,"lvl")) lv[at(l,"ilvl")]={fmt:at(kid(l,"numFmt"),"val")||"decimal",text:at(kid(l,"lvlText"),"val")??"",start:num(at(kid(l,"start"),"val"))??1,p:readP(kid(l,"pPr")),r:readR(kid(l,"rPr"))};
+      absMap[at(a,"abstractNumId")]=lv;
+    }
+    for(const n of kids(numX.documentElement,"num")) numMap[at(n,"numId")]=absMap[at(kid(n,"abstractNumId"),"val")];
+  }
+  const counters={};
+  const roman=n=>{const m=[[1000,"m"],[900,"cm"],[500,"d"],[400,"cd"],[100,"c"],[90,"xc"],[50,"l"],[40,"xl"],[10,"x"],[9,"ix"],[5,"v"],[4,"iv"],[1,"i"]];let s="";for(const[v,r]of m)while(n>=v){s+=r;n-=v;}return s;};
+  const letter=n=>{let s="";while(n>0){n--;s=String.fromCharCode(97+n%26)+s;n=Math.floor(n/26);}return s;};
+  const fmtN=(n,f)=>f==="lowerLetter"?letter(n):f==="upperLetter"?letter(n).toUpperCase():f==="lowerRoman"?roman(n):f==="upperRoman"?roman(n).toUpperCase():String(n);
+  function listLabel(numId,ilvl){
+    const lv=numMap[numId]; if(!lv)return null; const L=lv[ilvl]; if(!L||L.fmt==="none")return null;
+    const c=counters[numId]||(counters[numId]={});
+    c[ilvl]=(c[ilvl]??(L.start-1))+1; for(const k in c)if(+k>+ilvl)delete c[k];
+    if(L.fmt==="bullet"){const ch=L.text||"•";return {text:/^[\x20-\x7e–•]$/.test(ch)?ch:"•",L};}
+    const t=L.text.replace(/%(\d)/g,(m,d)=>{const lvl=+d-1,LL=lv[lvl];return fmtN(c[lvl]??(LL?LL.start:1),LL?LL.fmt:"decimal");});
+    return {text:t,L};
+  }
+
+  // images
+  const relTargets={};
+  if(relsX)for(const r of relsX.documentElement.children)relTargets[r.getAttribute("Id")]=r.getAttribute("Target");
+  async function imgData(rid){
+    let t=relTargets[rid]; if(!t)return null; t=t.replace(/^\//,""); if(!t.startsWith("word/"))t="word/"+t;
+    const e=zip.file(t); if(!e)return null; const ext=t.split(".").pop().toLowerCase();
+    if(!["png","jpg","jpeg"].includes(ext))return null;
+    return {data:"data:image/"+(ext==="png"?"png":"jpeg")+";base64,"+await e.async("base64"),fmt:ext==="png"?"PNG":"JPEG"};
+  }
+
+  // page setup
+  const body=kid(docX.documentElement,"body"), sect=kid(body,"sectPr");
+  const pgSz=kid(sect,"pgSz"), pgMar=kid(sect,"pgMar"), tw=v=>v/20;
+  const W=tw(num(at(pgSz,"w"))||12240), H=tw(num(at(pgSz,"h"))||15840);
+  const M={t:tw(num(at(pgMar,"top"))??1440),b:tw(num(at(pgMar,"bottom"))??1440),l:tw(num(at(pgMar,"left"))??1440),r:tw(num(at(pgMar,"right"))??1440)};
+  const {jsPDF}=window.jspdf; const pdf=new jsPDF({unit:"pt",format:[W,H],orientation:W>H?"landscape":"portrait"});
+  const CW=W-M.l-M.r; let y=M.t, atTop=true;
+  const newPage=()=>{pdf.addPage([W,H],W>H?"landscape":"portrait");y=M.t;atTop=true;};
+
+  const family=fn=>{const n=(fn||"").toLowerCase();
+    if(/courier|mono|consol/.test(n))return "courier";
+    if(/times|georgia|garamond|cambria|book|serif|lora|merriweather|playfair|baskerville|palatino|crimson|libre|caslon|minion/.test(n)&&!/sans/.test(n))return "times";
+    return "helvetica";};
+  const fstyle=r=>r.b&&r.i?"bolditalic":r.b?"bold":r.i?"italic":"normal";
+  const clean=t=>t.replace(/[‘’‚′]/g,"'").replace(/[“”„″]/g,'"').replace(/[–]/g,"-").replace(/[—]/g,"--").replace(/…/g,"...").replace(/[    ]/g," ").replace(/•/g,"\u0095");
+  function setF(r){pdf.setFont(family(r.font),fstyle(r));pdf.setFontSize(r.small?r.sz*0.65:r.sz);}
+  const width=(t,r)=>{setF(r);return pdf.getTextWidth(t);};
+
+  // collect paragraph tokens
+  async function tokens(p,baseR){
+    const out=[];
+    async function walk(node){
+      for(const c of node.children){
+        const n=c.localName;
+        if(n==="r"){
+          const rs=kid(kid(c,"rPr"),"rStyle"), r=merge(baseR,style(at(rs,"val")).r,readR(kid(c,"rPr")));
+          if(r.hidden)continue;
+          for(const e of c.children){
+            const en=e.localName;
+            if(en==="t"){let t=clean(e.textContent);if(r.caps)t=t.toUpperCase();for(const part of t.split(/( +)/))if(part)out.push({t:part,r,space:/^ +$/.test(part)});}
+            else if(en==="tab"||en==="ptab")out.push({tab:true,r});
+            else if(en==="br"||en==="cr"){if(at(e,"type")==="page")out.push({page:true});else out.push({br:true,r});}
+            else if(en==="noBreakHyphen")out.push({t:"-",r});
+            else if(en==="drawing"||en==="pict"||en==="object"){
+              const blip=e.getElementsByTagNameNS("*","blip")[0], ext=e.getElementsByTagNameNS("*","extent")[0];
+              const imd=e.getElementsByTagNameNS("*","imagedata")[0];
+              const rid=blip?blip.getAttribute("r:embed"):imd?imd.getAttribute("r:id"):null;
+              if(rid){const d=await imgData(rid);if(d){let w=ext?num(ext.getAttribute("cx"))/12700:200,h=ext?num(ext.getAttribute("cy"))/12700:150;out.push({img:d,w,h});}}
+            }
+          }
+        } else if(["hyperlink","ins","smartTag","sdt","sdtContent","fldSimple","customXml","moveTo"].includes(n)) await walk(c);
+      }
+    }
+    await walk(p); return out;
+  }
+
+  let prevStyle=null, prevAfter=0, prevContextual=false;
+  async function paragraph(p){
+    const pPr=kid(p,"pPr"), sid=at(kid(pPr,"pStyle"),"val")||defParaStyle, st=style(sid);
+    const numPr=kid(pPr,"numPr")||st.num;
+    let lab=null, lvP={}, lvR={};
+    if(numPr){const nid=at(kid(numPr,"numId"),"val"), il=at(kid(numPr,"ilvl"),"val")||"0"; if(nid&&nid!=="0"){lab=listLabel(nid,il); if(lab){lvP=lab.L.p;lvR=lab.L.r;}}}
+    const P=merge({before:0,after:0,line:240,lineRule:"auto",left:0,right:0,firstLine:0,jc:"left"},defP,st.p,lvP,readP(pPr));
+    const baseR=merge({sz:11},defR,st.r), markR=merge(baseR,readR(kid(pPr,"rPr")));
+    const toks=await tokens(p,baseR);
+    const L=tw(P.left||0), R=tw(P.right||0), FL=tw(P.firstLine||0);
+    const avail=CW-L-R;
+    // spacing before, with Word's rule of using the larger of previous "after" and this "before"
+    const sameCtx=P.contextual&&prevContextual&&prevStyle===sid;
+    let before=sameCtx?0:tw(P.before||0);
+    if(P.pageBreakBefore&&!atTop)newPage();
+    if(!atTop){ const gap=Math.max(before,sameCtx?0:prevAfter); y+=gap-prevAfter; }
+    // lines
+    const lh=sz=>{const base=sz*1.15; if(P.lineRule==="exact")return tw(P.line); if(P.lineRule==="atLeast")return Math.max(tw(P.line),base); return base*(P.line||240)/240;};
+    const lines=[]; let cur={items:[],x:0,max:0,start:FL};
+    const startLine=first=>({items:[],x:0,max:0,start:first?FL:0});
+    cur.x=cur.start;
+    if(lab){const lr=merge(markR,lvR), lw=width(clean(lab.text),lr), lx=FL; cur.items.push({t:clean(lab.text),r:lr,x:lx,w:lw}); cur.max=Math.max(cur.max,lr.sz); const after=lx+lw+4; cur.x=Math.max(0,after); if(cur.x<0)cur.x=0; if(FL<0&&after<=0)cur.x=0;}
+    const pushLine=(forced)=>{lines.push(Object.assign(cur,{forced}));cur=startLine(false);};
+    for(const tk of toks){
+      if(tk.page){pushLine(true);lines.push({page:true});continue;}
+      if(tk.br){cur.max=Math.max(cur.max,tk.r.sz);pushLine(true);continue;}
+      if(tk.img){if(cur.items.length)pushLine(true);lines.push({img:tk});continue;}
+      if(tk.tab){const stop=36;const abs=L+cur.x;let nx=Math.ceil((abs+0.5)/stop)*stop-L;if(nx>avail){pushLine(false);nx=0;}cur.x=nx;cur.max=Math.max(cur.max,tk.r.sz);continue;}
+      const w=width(tk.t,tk.r);
+      if(tk.space){if(cur.items.length||cur.x>cur.start)cur.items.push({t:tk.t,r:tk.r,x:cur.x,w,space:true});cur.x+=w;continue;}
+      if(cur.x+w>avail+0.5&&cur.items.some(i=>!i.space)){
+        while(cur.items.length&&cur.items[cur.items.length-1].space)cur.items.pop();
+        pushLine(false);
+      }
+      if(w>avail&&!cur.items.length){ // a single very long word: break it
+        let s=tk.t; while(s){let k=s.length;while(k>1&&width(s.slice(0,k),tk.r)>avail-cur.x)k--;const part=s.slice(0,k),pw=width(part,tk.r);cur.items.push({t:part,r:tk.r,x:cur.x,w:pw});cur.x+=pw;cur.max=Math.max(cur.max,tk.r.sz);s=s.slice(k);if(s)pushLine(false);}
+        continue;
+      }
+      cur.items.push({t:tk.t,r:tk.r,x:cur.x,w});cur.x+=w;cur.max=Math.max(cur.max,tk.r.sz);
+    }
+    lines.push(Object.assign(cur,{forced:true,last:true}));
+    // draw
+    for(const ln of lines){
+      if(ln.page){newPage();continue;}
+      if(ln.img){let {w,h}=ln.img; if(w>CW){h*=CW/w;w=CW;} if(h>H-M.t-M.b){w*=(H-M.t-M.b)/h;h=H-M.t-M.b;}
+        if(y+h>H-M.b&&!atTop)newPage(); const ix=P.jc==="center"?M.l+(CW-w)/2:P.jc==="right"||P.jc==="end"?M.l+CW-w:M.l+L;
+        try{pdf.addImage(ln.img.img.data,ln.img.img.fmt,ix,y,w,h);}catch(e){} y+=h; atTop=false; continue;}
+      const items=ln.items; while(items.length&&items[items.length-1].space)items.pop();
+      const sz=ln.max||markR.sz, h=lh(sz);
+      if(y+h>H-M.b+0.5&&!atTop)newPage();
+      const lineW=items.length?items[items.length-1].x+items[items.length-1].w:0;
+      let off=0, extra=0;
+      const lineStart=items.length?Math.min(items[0].x,ln.start):0;
+      if(P.jc==="center")off=(avail-lineW-lineStart)/2; else if(P.jc==="right"||P.jc==="end")off=avail-lineW;
+      else if((P.jc==="both"||P.jc==="distribute")&&!ln.forced){const sp=items.filter(i=>i.space).length; if(sp)extra=(avail-lineW)/sp;}
+      const baseline=y+sz*0.93+(P.lineRule==="exact"?(h-sz*1.15)/2:0);
+      let add=0;
+      for(const it of items){
+        if(it.space){add+=extra;continue;}
+        setF(it.r); pdf.setTextColor(it.r.color||"#000000");
+        const x=M.l+L+it.x+off+add, by=it.r.small?baseline-sz*0.3:baseline;
+        pdf.text(it.t,x,by);
+        if(it.r.u){pdf.setDrawColor(it.r.color||"#000000");pdf.setLineWidth(Math.max(0.5,it.r.sz/18));pdf.line(x,by+1.5,x+it.w,by+1.5);}
+      }
+      y+=h; atTop=false;
+    }
+    prevAfter=sameCtx&&false?0:tw(P.after||0); y+=prevAfter;
+    prevStyle=sid; prevContextual=!!P.contextual;
+  }
+
+  async function table(tbl){
+    const rows=kids(tbl,"tr"); if(!rows.length)return;
+    const grid=kids(kid(tbl,"tblGrid"),"gridCol").map(g=>tw(num(at(g,"w"))||0));
+    const baseR=merge({sz:11},defR,style(defParaStyle).r); const pad=4;
+    if(!atTop)y+=prevAfter?0:4;
+    for(const tr of rows){
+      const cells=kids(tr,"tc"); let cols=grid.length===cells.length&&grid.every(g=>g>0)?grid.slice():cells.map(()=>CW/cells.length);
+      const tot=cols.reduce((a,b)=>a+b,0); if(tot>CW)cols=cols.map(c=>c*CW/tot);
+      const content=cells.map((tc,ci)=>{const out=[];for(const p of kids(tc,"p")){const r=merge(baseR,readR(kid(kid(p,"pPr"),"rPr")));
+          const txt=[...p.getElementsByTagNameNS("*","t")].map(t=>t.textContent).join(""); const b=!![...p.getElementsByTagNameNS("*","b")].length;
+          setF(merge(r,{b})); for(const l of pdf.splitTextToSize(clean(txt)||" ",cols[ci]-2*pad))out.push({t:l,r:merge(r,{b})});}
+        return out;});
+      const rowH=Math.max(...content.map(c=>c.reduce((a,l)=>a+l.r.sz*1.2,0)))+2*pad;
+      if(y+rowH>H-M.b&&!atTop)newPage();
+      let x=M.l; pdf.setDrawColor("#999999"); pdf.setLineWidth(0.5);
+      cells.forEach((tc,ci)=>{pdf.rect(x,y,cols[ci],rowH); let yy=y+pad; for(const l of content[ci]){setF(l.r);pdf.setTextColor("#000000");pdf.text(l.t,x+pad,yy+l.r.sz*0.93);yy+=l.r.sz*1.2;} x+=cols[ci];});
+      y+=rowH; atTop=false;
+    }
+    prevAfter=8; y+=8; prevStyle=null;
+  }
+
+  status("Building PDF…");
+  const blocks=[];
+  (function collect(node){for(const c of node.children){if(c.localName==="p"||c.localName==="tbl")blocks.push(c);else if(c.localName==="sdt"||c.localName==="sdtContent"||c.localName==="customXml")collect(c);}})(body);
+  for(let i=0;i<blocks.length;i++){
+    const b=blocks[i];
+    if(b.localName==="p")await paragraph(b); else await table(b);
+    if(i%25===0){prog(0.4+0.55*i/blocks.length);await new Promise(r=>setTimeout(r));}
+  }
+  return {name:base(f.name)+".pdf",blob:pdf.output("blob")};
+}
+
+
+/* ================= Images ================= */
+const MAX_PX=12e6; // keep canvases small enough for a 2 GB phone
+async function fileToCanvas(file,ext,bg){
+  let src, w, h, bmp=null, img=null;
+  if(ext==="svg"){
+    const txt=await file.text(), url=URL.createObjectURL(new Blob([txt],{type:"image/svg+xml"}));
+    img=new Image(); img.src=url; try{await img.decode();}catch(e){URL.revokeObjectURL(url);throw new Error("This SVG couldn't be drawn.");}
+    w=img.naturalWidth||1024; h=img.naturalHeight||1024;
+    if(w<1200){const k=Math.min(4,1600/w);w*=k;h*=k;}
+    src=img; setTimeout(()=>URL.revokeObjectURL(url),1000);
+  } else {
+    try{bmp=await createImageBitmap(file);src=bmp;w=bmp.width;h=bmp.height;}
+    catch(e){const url=URL.createObjectURL(file);img=new Image();img.src=url;try{await img.decode();}catch(e2){URL.revokeObjectURL(url);throw new Error("This picture couldn't be opened. If it's a .heic photo, it isn't supported.");}
+      src=img;w=img.naturalWidth;h=img.naturalHeight;setTimeout(()=>URL.revokeObjectURL(url),1000);}
+  }
+  const k=Math.min(1,Math.sqrt(MAX_PX/(w*h))); w=Math.round(w*k); h=Math.round(h*k);
+  const c=document.createElement("canvas"); c.width=w; c.height=h; const g=c.getContext("2d");
+  if(bg){g.fillStyle=bg;g.fillRect(0,0,w,h);}
+  g.drawImage(src,0,0,w,h); if(bmp)bmp.close();
+  return {c,scaled:k<1};
+}
+const canvasBlob=(c,type,q)=>new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("Your browser couldn't make that picture type.")),type,q));
+async function convertImage(file,ext,to){
+  const {c,scaled}=await fileToCanvas(file,ext,to==="jpg"?"#ffffff":null);
+  const type={jpg:"image/jpeg",png:"image/png",webp:"image/webp"}[to];
+  const blob=await canvasBlob(c,type,0.92); c.width=c.height=0;
+  if(to==="webp"&&blob.type!=="image/webp")throw new Error("This browser can't make WebP pictures. Try JPG or PNG.");
+  return {name:base(file.name)+"."+to,blob,note:scaled?"Shrunk to fit your phone's memory":null};
+}
+async function imagesToPdf(files){
+  await load("jspdf"); const {jsPDF}=window.jspdf; let pdf=null;
+  for(let n=0;n<files.length;n++){
+    status(`Adding picture ${n+1} of ${files.length}…`); prog(n/files.length);
+    const f=files[n], {c}=await fileToCanvas(f,extOf(f.name),"#ffffff");
+    const land=c.width>c.height, W=land?792:612, H=land?612:792, M=36;
+    const k=Math.min((W-2*M)/c.width,(H-2*M)/c.height), w=c.width*k, h=c.height*k;
+    if(!pdf)pdf=new jsPDF({unit:"pt",format:"letter",orientation:land?"landscape":"portrait"}); else pdf.addPage("letter",land?"landscape":"portrait");
+    pdf.addImage(c.toDataURL("image/jpeg",0.9),"JPEG",(W-w)/2,(H-h)/2,w,h); c.width=c.height=0;
+    await tick();
+  }
+  return {name:(files.length>1?"pictures":base(files[0].name))+".pdf",blob:pdf.output("blob")};
+}
+async function pdfToImages(file,to){
+  await load("pdfworker"); await load("pdfjs");
+  const doc=await window.pdfjsLib.getDocument({data:new Uint8Array(await file.arrayBuffer())}).promise, out=[];
+  for(let p=1;p<=doc.numPages;p++){
+    status(`Drawing page ${p} of ${doc.numPages}…`); prog(p/doc.numPages);
+    const page=await doc.getPage(p), v1=page.getViewport({scale:1}), scale=Math.min(2,1600/v1.width), vp=page.getViewport({scale});
+    const c=document.createElement("canvas"); c.width=Math.round(vp.width); c.height=Math.round(vp.height);
+    const g=c.getContext("2d"); g.fillStyle="#ffffff"; g.fillRect(0,0,c.width,c.height);
+    await page.render({canvasContext:g,viewport:vp}).promise;
+    const blob=await canvasBlob(c,to==="jpg"?"image/jpeg":"image/png",0.9); c.width=c.height=0; page.cleanup();
+    out.push({name:`${base(file.name)}-page${String(p).padStart(String(doc.numPages).length,"0")}.${to}`,blob});
+  }
+  await doc.destroy(); return out;
+}
+
+/* ================= Spreadsheets ================= */
+async function convertSheet(file,ext,to){
+  await load("xlsx"); const X=window.XLSX;
+  const wb=ext==="csv"?X.read(decodeText(await file.arrayBuffer()),{type:"string",raw:false}):X.read(new Uint8Array(await file.arrayBuffer()),{type:"array"});
+  if(to==="xlsx")return [{name:base(file.name)+".xlsx",blob:new Blob([X.write(wb,{bookType:"xlsx",type:"array"})],{type:MIME.xlsx})}];
+  const names=wb.SheetNames;
+  return names.map(n=>({name:base(file.name)+(names.length>1?"-"+n.replace(/[\\/:*?"<>|]/g,"_"):"")+".csv",blob:new Blob(["﻿"+X.utils.sheet_to_csv(wb.Sheets[n])],{type:MIME.csv})}));
+}
+
+/* ================= Zip ================= */
+async function zipFiles(files){
+  await load("jszip"); const z=new JSZip(), used={};
+  for(const f of files){let n=f.name;if(used[n]){const b=base(n),e=n.slice(b.length);let k=2;while(used[b+" ("+k+")"+e])k++;n=b+" ("+k+")"+e;}used[n]=1;z.file(n,f);}
+  status("Packing files…");
+  return {name:(files.length===1?base(files[0].name):"files")+".zip",blob:await z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:MIME.zip},m=>prog(m.percent/100))};
+}
+async function unzipFile(file){
+  await load("jszip"); let z;
+  try{z=await JSZip.loadAsync(await file.arrayBuffer());}catch(e){throw new Error("This zip file couldn't be opened. It may be damaged or password-protected.");}
+  const out=[];
+  for(const e of Object.values(z.files)){
+    if(e.dir||/(^|\/)__MACOSX\//.test(e.name)||/(^|\/)\.DS_Store$/.test(e.name))continue;
+    const name=e.name.split("/").pop(), x=extOf(name);
+    out.push({name,blob:await e.async("blob").then(b=>new Blob([b],{type:MIME[x==="jpeg"?"jpg":x]||"application/octet-stream"})),path:e.name});
+  }
+  if(!out.length)throw new Error("This zip file is empty.");
+  return out;
+}
+
+/* ================= Documents ================= */
+async function readDoc(file,ext){
+  const buf=await file.arrayBuffer();
+  if(ext==="docx")return docxRead(buf);
+  if(ext==="pdf")return pdfRead(buf,(p,n)=>{status(`Reading page ${p} of ${n}…`);prog(0.1+0.6*p/n);});
+  if(ext==="txt")return txtRead(decodeText(buf));
+  if(ext==="rtf")return rtfRead(decodeText(buf));
+  if(ext==="odt")return odtRead(buf);
+  if(ext==="html"||ext==="htm")return htmlRead(decodeText(buf),async s=>s.startsWith("data:image")?s:null);
+  if(ext==="epub")return epubRead(buf);
+  throw new Error("That file type can't be read.");
+}
+async function convertDoc(file,ext,to){
+  await load("jszip");
+  if(ext==="docx"&&to==="pdf"){await load("jspdf");return docxToPdf(file);}
+  status("Reading "+file.name+"…");
+  const blocks=await readDoc(file,ext); prog(0.75);
+  status("Writing "+LABEL[to]+"…");
+  const name=base(file.name)+"."+to;
+  if(to==="pdf"){await load("jspdf");const buf=await writeDocx(blocks,true);return docxToPdf({name:file.name,arrayBuffer:async()=>buf});}
+  if(to==="docx")return {name,blob:await writeDocx(blocks)};
+  if(to==="txt")return {name,blob:writeTxt(blocks)};
+  if(to==="html")return {name,blob:writeHtml(blocks,base(file.name))};
+  if(to==="rtf")return {name,blob:await writeRtf(blocks)};
+  if(to==="odt")return {name,blob:await writeOdt(blocks)};
+  if(to==="epub")return {name,blob:await writeEpub(blocks,base(file.name))};
+}
+
+/* ================= App ================= */
+const LIBS={
+  jspdf:"vendor/docflip/jspdf.umd.min.js",
+  pdfjs:"vendor/docflip/pdf.min.js",
+  pdfworker:"vendor/docflip/pdf.worker.min.js",
+  jszip:"vendor/docflip/jszip.min.js",
+  xlsx:"vendor/docflip/xlsx.full.min.js"
+};
+const loaded={};
+function load(k){
+  if(!loaded[k])loaded[k]=new Promise((res,rej)=>{const s=document.createElement("script");s.src=LIBS[k];s.onload=res;s.onerror=()=>{delete loaded[k];rej(new Error("Couldn't load the converter. Check your internet and try again."));};document.head.appendChild(s);});
+  return loaded[k];
+}
+const $=id=>document.getElementById(id);
+const tick=()=>new Promise(r=>setTimeout(r));
+const base=n=>n.replace(/\.[^.]+$/,"");
+const extOf=n=>{const m=/\.([^.]+)$/.exec(n||"");return m?m[1].toLowerCase():"";};
+const KIND={docx:"doc",txt:"doc",rtf:"doc",odt:"doc",html:"doc",htm:"doc",epub:"doc",pdf:"pdf",jpg:"img",jpeg:"img",png:"img",webp:"img",gif:"img",bmp:"img",svg:"img",xlsx:"sheet",xls:"sheet",ods:"sheet",csv:"sheet",zip:"zip",doc:"olddoc",heic:"heic",heif:"heic"};
+const TARGETS={doc:["pdf","docx","txt","rtf","odt","html","epub"],pdf:["docx","txt","rtf","odt","html","epub","jpg","png"],img:["jpg","png","webp","pdf"],sheet:["xlsx","csv"],zip:["unzip"]};
+const LABEL={pdf:"PDF",docx:"Word",txt:"Text",rtf:"Rich Text",odt:"OpenDocument",html:"Web page",epub:"ePub ebook",jpg:"JPG",png:"PNG",webp:"WebP",xlsx:"Excel",csv:"CSV",zip:"Zip file",unzip:"Unzip"};
+const SUB={pdf:".pdf",docx:".docx",txt:".txt",rtf:".rtf",odt:".odt",html:".html",epub:".epub",jpg:".jpg",png:".png",webp:".webp",xlsx:".xlsx",csv:".csv",zip:".zip",unzip:"take files out"};
+let files=[], target=null, results=[], busy=false;
+
+function status(t,c){const s=$("status");s.textContent=t;s.className="status"+(c?" "+c:"");}
+function prog(p){$("bar").hidden=false;$("barFill").style.width=Math.round(Math.max(0,Math.min(1,p))*100)+"%";}
+const fmtSize=b=>b<1024?b+" B":b<1048576?(b/1024).toFixed(0)+" KB":(b/1048576).toFixed(1)+" MB";
+
+function sameExt(a,b){const n=x=>x==="jpeg"?"jpg":x==="htm"?"html":x;return n(a)===n(b);}
+function targetsFor(fs){
+  if(!fs.length)return [];
+  const kinds=[...new Set(fs.map(f=>KIND[extOf(f.name)]||"other"))];
+  if(kinds.length>1)return ["zip"];
+  const k=kinds[0], exts=new Set(fs.map(f=>extOf(f.name)));
+  let t=(TARGETS[k]||[]).filter(x=>!(exts.size===1&&sameExt([...exts][0],x)));
+  if(k!=="zip")t=t.concat("zip");
+  return t;
+}
+function renderTargets(){
+  const t=targetsFor(files), box=$("targets");
+  box.innerHTML="";
+  $("toWrap").hidden=!files.length;
+  const k=files.length?(KIND[extOf(files[0].name)]||"other"):null;
+  if(k==="olddoc"){status("Old .doc files can't be read here. Open it in Google Docs, then download it as Word (.docx) and convert that.","err");}
+  else if(k==="heic"){status("HEIC photos aren't supported. In your phone's camera settings you can switch photos to JPG.","err");}
+  if(!t.includes(target))target=null;
+  for(const x of t){
+    const b=document.createElement("button"); b.type="button"; b.className="chip"; b.setAttribute("aria-pressed",String(target===x));
+    let lab=LABEL[x], sub=SUB[x];
+    if(x==="zip")lab=files.length>1?"Zip them together":"Zip file";
+    if(x==="pdf"&&k==="img"&&files.length>1){lab="One PDF";sub="all pictures";}
+    if((x==="jpg"||x==="png")&&k==="pdf")sub="one per page";
+    b.innerHTML=`<span>${lab}</span><small>${sub}</small>`;
+    b.onclick=()=>{target=x;renderTargets();updateGo();};
+    box.appendChild(b);
+  }
+  updateGo();
+}
+function updateGo(){$("go").disabled=busy||!files.length||!target;$("go").textContent=target==="unzip"?"Unzip":target?"Convert to "+(target==="zip"?"zip":target==="unzip"?"":LABEL[target]):"Pick what to convert to";}
+function renderFiles(){
+  const l=$("fileList"); l.innerHTML="";
+  for(const f of files){const li=document.createElement("li");li.innerHTML=`<span class="nm"></span><span class="sz">${fmtSize(f.size)}</span>`;li.firstChild.textContent=f.name;l.appendChild(li);}
+  l.hidden=!files.length;
+  $("pickTitle").textContent=files.length?(files.length===1?"Choose a different file":"Choose different files"):"Choose files";
+}
+function setFiles(list){
+  files=[...list]; results=[]; renderResults(); $("bar").hidden=true; status("");
+  renderFiles(); renderTargets();
+}
+$("file").onchange=e=>setFiles(e.target.files);
+// drag and drop (computers)
+const pick=document.querySelector(".pick");
+["dragenter","dragover"].forEach(t=>pick.addEventListener(t,e=>{e.preventDefault();pick.classList.add("over");}));
+["dragleave","drop"].forEach(t=>pick.addEventListener(t,e=>{e.preventDefault();pick.classList.remove("over");}));
+pick.addEventListener("drop",e=>{if(e.dataTransfer&&e.dataTransfer.files.length)setFiles(e.dataTransfer.files);});
+// install as an app + offline support (only on the website)
+if(!window.claude&&"serviceWorker" in navigator&&location.protocol==="https:"){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;const b=$("install");if(b)b.hidden=false;});
+window.addEventListener("appinstalled",()=>{const b=$("install");if(b)b.hidden=true;installEvt=null;});
+if($("install"))$("install").onclick=async()=>{if(!installEvt)return;installEvt.prompt();try{await installEvt.userChoice;}catch(e){}installEvt=null;$("install").hidden=true;};
+
+async function run(){
+  if(!files.length||!target)return;
+  busy=true; updateGo(); results=[]; renderResults(); prog(0.02);
+  const errs=[];
+  try{
+    const k=KIND[extOf(files[0].name)];
+    if(target==="zip")results.push(await zipFiles(files));
+    else if(target==="pdf"&&k==="img")results.push(await imagesToPdf(files));
+    else{
+      for(let n=0;n<files.length;n++){
+        const f=files[n], ext=extOf(f.name);
+        if(files.length>1)status(`File ${n+1} of ${files.length}: ${f.name}`);
+        try{
+          let r;
+          if(target==="unzip")r=await unzipFile(f);
+          else if(KIND[ext]==="img")r=await convertImage(f,ext,target);
+          else if(KIND[ext]==="sheet")r=await convertSheet(f,ext,target);
+          else if(KIND[ext]==="pdf"&&(target==="jpg"||target==="png"))r=await pdfToImages(f,target);
+          else r=await convertDoc(f,ext,target);
+          results.push(...[].concat(r));
+        }catch(err){console.error(err);errs.push((files.length>1?f.name+": ":"")+(err.message||"Conversion failed."));}
+        prog((n+1)/files.length); await tick();
+      }
+    }
+    prog(1);
+    if(errs.length&&!results.length)status(errs.join(" "),"err");
+    else if(errs.length)status("Some files didn't convert. "+errs.join(" "),"err");
+    else status(results.length===1?"Done. Tap Save to keep it.":`Done. ${results.length} files ready.`,"ok");
+  }catch(err){console.error(err);status(err.message||"Conversion failed. Try a different file.","err");$("bar").hidden=true;}
+  busy=false; updateGo(); renderResults(); setTimeout(()=>{$("bar").hidden=true;},400);
+}
+$("go").onclick=run;
+
+function renderResults(){
+  const box=$("results"), l=$("resultList"); l.innerHTML="";
+  box.hidden=!results.length;
+  results.forEach((r,i)=>{
+    const li=document.createElement("li");
+    li.innerHTML=`<div class="rinfo"><span class="nm"></span><span class="sz">${fmtSize(r.blob.size)}${r.note?" · "+r.note:""}</span></div><button type="button" class="btn small">Save</button>`;
+    li.querySelector(".nm").textContent=r.name; li.querySelector("button").onclick=()=>save(r); l.appendChild(li);
+  });
+  $("saveAll").hidden=results.length<2;
+}
+$("saveAll").onclick=async()=>{
+  const z=new JSZip(), used={};
+  for(const r of results){let n=r.path||r.name;while(used[n])n="copy-"+n;used[n]=1;z.file(n,r.blob);}
+  save({name:(files.length===1?base(files[0].name):"converted")+".zip",blob:await z.generateAsync({type:"blob",compression:"DEFLATE",mimeType:MIME.zip})});
+};
+
+async function save(r){
+  if(window.AndroidBridge){   // PDF Editor Android app: save straight into Downloads
+    const u8=new Uint8Array(await r.blob.arrayBuffer());
+    const msg=window.AndroidBridge.saveFile(r.name,r.blob.type||"application/octet-stream",bytesToB64(u8));
+    status(msg||("Saved to your Downloads folder: "+r.name),"ok");
+    return;
+  }
+  let dl=null;
+  if(window.claude&&window.claude.use){try{dl=await window.claude.use("downloads");}catch(e){dl=null;}}
+  if(dl){
+    try{await dl.save({filename:r.name,data:r.blob});status("Saved "+r.name,"ok");}
+    catch(e){const c=e&&e.code;
+      if(c==="declined")status("Save cancelled.");
+      else if(c==="rate_limited")status("A save prompt is already open.");
+      else if(c==="rejected_extension"||c==="extension_not_enabled")status(`.${extOf(r.name)} files can't be saved inside Claude. Use the DocFlip website (docflip.netlify.app) for this one.`,"err");
+      else status("Couldn't save the file. Try again.","err");}
+    return;
+  }
+  if(window.claude){status("Saving isn't available in this view.","err");return;}
+  const a=document.createElement("a"); a.href=URL.createObjectURL(r.blob); a.download=r.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+  status("Saved to your Downloads folder: "+r.name,"ok");
+}
+renderTargets();
+
+})();
+</script>
+</body></html>

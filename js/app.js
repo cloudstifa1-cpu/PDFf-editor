@@ -664,6 +664,7 @@ const ACTIONS = {
   forms: () => S.pdf ? openForms() : toast('Open a PDF first.'),
   ocr: () => S.pdf ? openOcr(S.current || 1) : toast('Open a PDF first.'),
   create: () => openCreate(),
+  convertfiles: () => { location.href = 'convert.html'; },
   organize: () => need() && lazy('./pages.js', 'openOrganize'),
   combine: () => lazy('./pages.js', 'openCombine'),
   convert: () => need() && lazy('./convert.js', 'openConvert'),
